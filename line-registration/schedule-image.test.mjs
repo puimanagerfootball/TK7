@@ -27,3 +27,5 @@ test('exported labels use separate word and number boxes with a physical gap',()
  const rule=css.match(/\.temp-export-container \.export-match-index\s*\{([^}]+)\}/)[1];assert.match(rule,/margin-left:\s*8px/);
  const html=I.buildDocument(schedule,'');assert.equal((html.match(/class="export-match-index"/g)||[]).length,20);
 });
+
+test('shared schedule shows the venue name without a map URL',()=>{for(const key of ['mapUrl','map_url']){const venue={name:'สนาม & ฟุตบอล',[key]:'https://maps.app.goo.gl/example'};const html=I.buildDocument({...schedule,venue},'');assert.ok(html.includes('<p>สนาม &amp; ฟุตบอล</p>'));assert.equal(html.includes('maps.app.goo.gl'),false);assert.equal(html.includes('export-venue-map'),false);}});
