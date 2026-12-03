@@ -1,3 +1,4 @@
+/* Generated from src/registration-admin/. Edit source sections, then run node scripts/build-browser.mjs. */
 // Serialize refreshes and discard a read started before a confirmed change.
 function createTK7OverviewLoader(read,apply,onError){
  let running=null,epoch=0;
@@ -26,11 +27,13 @@ function tk7NearestOpenRegistration(sessions,settings,now=Date.now()){
 // - รายการ "เลือกทีมที่เข้าร่วม" แสดงจำนวน/ชื่อคนจาก LINE และติ๊กทีมที่มีคนลงให้เอง
 // - เปลี่ยนสีทั้งทีมได้ (ถ้าสีปลายทางมีคน = สลับกัน) และอัปเดตตารางแข่งที่บันทึกไว้ด้วย
 window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDate=()=>{}}){
+// Source: src/registration-admin/00-context.js
  const COLORS={green:'เขียว',red:'แดง',white:'ขาว',blue:'ฟ้า',black:'ดำ',yellow:'เหลือง',pink:'ชมพู',orange:'ส้ม',navy:'น้ำเงิน',purple:'ม่วง'};
  const ORDER=Object.keys(COLORS);
  const $=id=>document.getElementById(id);
  const el=(tag,props={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='class')n.className=v;else if(k==='text')n.textContent=v;else if(k==='style')n.style.cssText=v;else if(k.startsWith('on'))n[k]=v;else if(v!=null&&v!==false)n.setAttribute(k,v===true?'':v)}for(const c of kids.flat())if(c!=null)n.append(c);return n};
 
+// Source: src/registration-admin/01-styles.js
  document.head.append(el('style',{text:`
   .tk7l-header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}
   #tk7-line-card .tk7l-dates{display:flex;justify-self:end;max-width:100%;min-width:0;gap:8px;overflow-x:auto;padding:4px;scrollbar-width:thin}
@@ -188,6 +191,7 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
   #setup-content-wrapper > #tk7-line-card .tk7l-grid{grid-template-columns:2fr 1fr 1fr 1fr}
  `}));
 
+// Source: src/registration-admin/02-controls.js
  const card=el('div',{class:'card',id:'tk7-line-card'});
 
 
@@ -236,6 +240,8 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
  const say=(t,err)=>{status.textContent=t||'';status.classList.toggle('err',!!err)};
  const thai=d=>new Date(d+'T00:00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'});
  const errText=e=>({'Choose a LINE group first':'ยังไม่ได้ติดตั้งการตั้งค่าระบบลงชื่อ','Target group already has one of these dates':'กลุ่มปลายทางมีวันเดียวกันอยู่แล้ว','Admin required':'ต้องเป็นผู้ดูแลที่อนุมัติแล้ว','Not enough seats':'สีปลายทางมีที่ว่างไม่พอ กรุณาเลือกสีอื่นหรือลดจำนวนคน','Registration closed':'ปิดรับลงทะเบียนแล้ว','Invalid names':'กรุณาตรวจสอบชื่อผู้เล่น','Player not found':'รายชื่อเปลี่ยนแล้ว กรุณาเปิดทีมใหม่','Roster changed; refresh first':'รายชื่อเปลี่ยนแล้ว กรุณาลองอีกครั้ง'}[e?.message]||e?.message||String(e));
+
+// Source: src/registration-admin/03-data.js
  async function rpc(name,args){const {data:d,error}=await db.rpc(name,args);if(error)throw error;return d}
  const cfg=()=>data?.settings||{};
  const session=()=>(data?.sessions||[]).find(s=>s.match_date===date()&&s.group_id===cfg().group_id&&s.environment===cfg().environment);
@@ -285,6 +291,7 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
   render();
  }
 
+// Source: src/registration-admin/04-actions-menu.js
  // หลายวันเปิดรับ: ปุ่มสลับวัน
  function renderDateTabs(){
   const c=cfg();dateTabs.replaceChildren();dateTabs.hidden=false;
@@ -341,6 +348,7 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
   renderDateTabs();renderTeams(s);renderLog(s);pullFormFrom(s);
  }
 
+// Source: src/registration-admin/05-team-list.js
  // รายการทีมด้านซ้าย: แสดงคนจาก LINE + เปลี่ยนสี + ติ๊กอัตโนมัติ
  function renderTeams(s){
   const switches=[...document.querySelectorAll('.team-switch')];
@@ -374,6 +382,7 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
   applying=false;
  }
 
+// Source: src/registration-admin/06-roster-editor.js
  // ป็อปอัพทีม: รายชื่อ (ชื่อละบรรทัด) + เปลี่ยนสีทั้งทีม
  async function openRosterSummary(mode='all'){
   if(!canManage())return;
@@ -528,6 +537,7 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
   box.querySelector('input:not(:disabled),textarea:not(:disabled),button')?.focus();
  }
 
+// Source: src/registration-admin/07-recolor.js
  async function recolor(s,from,to){
   const nTo=playersOf(s,to).length;
   if(!confirm((nTo?'สลับสี '+COLORS[from]+' ⇄ '+COLORS[to]:'เปลี่ยนทีม'+COLORS[from]+' ทั้งหมดเป็นสี'+COLORS[to])+' ?'))return;
@@ -544,6 +554,7 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
   }catch(e){say(e.message==='Fixture changed; refresh first'?'ตารางหรือคะแนนเพิ่งเปลี่ยน กรุณาตรวจข้อมูลแล้วลองอีกครั้ง':errText(e),true)}
  }
 
+// Source: src/registration-admin/08-form-sync.js
  // ฟอร์ม ⇄ LINE
  function pullFormFrom(s){
   if(!s||pulledFor===s.id+date())return;
@@ -554,15 +565,17 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
  }
  function pushFormSoon(){
   clearTimeout(syncTimer);
+  const original=session(),chosenDate=date(),chosenMinutes=minutes(),chosenTime=startTime();
+  if(!original||!canManage())return;
   syncTimer=setTimeout(async()=>{
-   const s=session();if(!s)return render();
-   if(s.time_per_match===minutes()&&String(s.start_time).slice(0,5)===startTime())return;
-   try{await rpc('tk7_admin_open_session',{p_date:date(),p_time_per_match:minutes(),p_start_time:startTime(),p_open:s.is_open});await logWeb(s.id,'time','เปลี่ยนเวลาเป็น '+startTime()+' · '+minutes()+' นาที/แมตช์');await load(true);say('อัปเดตเวลาในหน้าลงชื่อแล้ว: เริ่ม '+startTime()+' · '+minutes()+' นาที/แมตช์')}
+   const s=session();if(!canManage()||s?.id!==original.id||date()!==chosenDate)return;
+   if(s.time_per_match===chosenMinutes&&String(s.start_time).slice(0,5)===chosenTime)return;
+   try{await rpc('tk7_admin_open_session',{p_date:chosenDate,p_time_per_match:chosenMinutes,p_start_time:chosenTime,p_open:s.is_open});await logWeb(s.id,'time','เปลี่ยนเวลาเป็น '+chosenTime+' · '+chosenMinutes+' นาที/แมตช์');await load(true);say('อัปเดตเวลาในหน้าลงชื่อแล้ว: เริ่ม '+chosenTime+' · '+chosenMinutes+' นาที/แมตช์')}
    catch(e){say(errText(e),true)}
   },900);
  }
 
-
+// Source: src/registration-admin/09-audit-log.js
  const logWeb=(sid,action,detail)=>rpc('tk7_admin_log',{p_session:sid,p_action:action,p_detail:detail}).catch(()=>{});
  function logItem(r){
   const t=new Date(r.created_at);
@@ -585,6 +598,7 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
   logBox.append(more);logBox.open=open;
  }
 
+// Source: src/registration-admin/10-events.js
  async function act(btn,fn){
   btn.disabled=true;mutating=true;refreshOverview.invalidate();say('กำลังบันทึก…');
   try{const msg=await fn();const refreshed=await load(true);if(refreshed!==false)say(msg)}
@@ -611,7 +625,11 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
   const sw=e.target;const s=session();if(!s)return;
   if(!sw.checked&&playersOf(s,sw.dataset.teamSlug).length){say('สี'+COLORS[sw.dataset.teamSlug]+' มีคนลงอยู่ — ยังแสดงในหน้าลงชื่อจนกว่าจะย้ายคนออก')}
   clearTimeout(presetTimer);
-  presetTimer=setTimeout(async()=>{try{await rpc('tk7_admin_set_preset',{p_session:s.id,p_teams:checkedTeams()});await load(true);say('อัปเดตสีในหน้าลงชื่อแล้ว')}catch(err){say(errText(err),true)}},700);
+  const presetDate=date(),presetTeams=[...checkedTeams()];
+  presetTimer=setTimeout(async()=>{
+   if(!canManage()||session()?.id!==s.id||date()!==presetDate)return;
+   try{await rpc('tk7_admin_set_preset',{p_session:s.id,p_teams:presetTeams});await load(true);say('อัปเดตสีในหน้าลงชื่อแล้ว')}catch(err){say(errText(err),true)}
+  },700);
  },true);
  new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))load()}).observe(card);
  const setupVisible=()=>!!$('page-setup')?.offsetParent;
@@ -619,4 +637,3 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
  document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>setupVisible()&&load(),200)));
  db.auth.onAuthStateChange?.(()=>setTimeout(()=>{load()},1200));
 }};
-

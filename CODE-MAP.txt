@@ -1,0 +1,94 @@
+TK7 — แผนผังโค้ดและขั้นตอนตรวจสอบ
+
+ไฟล์ที่ควรแก้
+=============
+src/app/                         ต้นฉบับแอปหลัก แบ่งตามหน้าที่
+  00-worker-recovery.js          ล้าง service worker เก่าเฉพาะแอปนี้
+  01-config.js                   การเชื่อมต่อและค่าตั้งต้น
+  02-auth-redirect.js            ลิงก์เข้าสู่ระบบและกู้รหัสผ่าน
+  03-state.js                    สถานะร่วม วันที่ ทีม แผน และ DOM references
+  04-initialize.js               เริ่มระบบและเชื่อม event handlers
+  05-account-access.js           ตรวจบัญชี สิทธิ์ และแสดงเมนูบัญชี
+  06-date-selection.js           โหลดและเลือกวันแข่ง/วันจัดทีม
+  07-account-actions.js          เข้าสู่ระบบ สมัคร ออก และจัดการสมาชิก
+  08-fixture-writes.js           บันทึกการเปลี่ยนตารางแข่ง
+  09-schedule.js                 ตารางแข่ง คู่เปิดสนาม และลำดับแมตช์
+  10-lineup.js                   รายชื่อผู้เล่น ตำแหน่ง และแผนการเล่น
+  11-setup.js                    ฟอร์มสร้างตารางและตั้งค่าทีม
+  12-share-export.js             เตรียมภาพและแชร์
+  13-realtime.js                 ข้อมูลสดและการโหลดวันแข่ง
+  14-scores.js                   ฟอร์มคะแนนและตารางคะแนน
+  15-templates.js                จัดการรูปแบบการแข่งขัน
+  16-password-reset.js           บันทึกรหัสผ่านใหม่
+  17-boot.js                     เชื่อมส่วนย่อยและเริ่มแอป
+
+src/registration-admin/          ต้นฉบับส่วนจัดการลงทะเบียน
+  helpers.js                    รวมคำขอโหลดและเลือกวันเปิดลงทะเบียน
+  00-context.js                  สีและตัวช่วย DOM
+  01-styles.js                   รูปแบบการ์ดและหน้าต่างลงทะเบียน
+  02-controls.js                 สร้างปุ่มและการ์ด
+  03-data.js                     RPC สถานะและการโหลด
+  04-actions-menu.js             วันลงทะเบียน เมนูเปิด/ปิด แชร์/นำเข้า
+  05-team-list.js                รายการทีมและจำนวนผู้เล่น
+  06-roster-editor.js            หน้าต่างรายชื่อและการแก้ผู้เล่น
+  07-recolor.js                  เปลี่ยนสีทีมและตารางที่เกี่ยวข้อง
+  08-form-sync.js                เชื่อมเวลาในฟอร์มกับวันลงทะเบียน
+  09-audit-log.js                ประวัติการแก้ไข
+  10-events.js                   การบันทึก การเปลี่ยนสี และ event handlers
+
+js/score-writer.js               คิวบันทึกคะแนนและตรวจรุ่นข้อมูลก่อนเขียน/ลบ
+js/match-stats.js                ตรวจตัวเลขและคำนวณสถิติ
+js/lineup-tactics.js             ลากตำแหน่ง วาดทางวิ่ง และเล่นแผน
+js/lineup-path.js                เส้นทางและการเคลื่อนไหว
+js/lineup-video.js               สร้างและแชร์ MP4
+js/lineup-media.js               อัปโหลดและอายุไฟล์วิดีโอ
+js/roster-import-ui.js           หน้านำเข้ารายชื่อและยืนยันก่อนบันทึก
+js/speed-dial.js                 เปิด/ปิดเมนูและคำนวณตำแหน่ง
+css/speed-dial.css               สีและรูปร่างเมนูคำสั่ง
+css/app.css                     รูปแบบหน้าหลัก
+css/motion.css                  animation และ responsive overrides
+line-registration/registration.js  หน้าลงทะเบียนสำหรับผู้เล่น
+line-registration/server.mjs     API ลงทะเบียนและตรวจ LINE identity
+supabase/migrations/            ประวัติการเปลี่ยนฐานข้อมูล
+line-registration/*.test.mjs    ชุดทดสอบจำลอง
+
+การรวมไฟล์
+==========
+manifest.json ในแต่ละโฟลเดอร์กำหนดลำดับส่วนต้นฉบับอย่างชัดเจน
+ส่วนเหล่านี้ใช้ scope ร่วมเดิม ไม่ใช่ ES modules ที่โหลดแยกในเบราว์เซอร์
+สคริปต์รวมและตรวจ syntax ก่อนสร้างไฟล์ที่ใช้จริง:
+  node scripts/build-browser.mjs
+
+ผลลัพธ์ที่สร้างอัตโนมัติ — ไม่แก้โดยตรง:
+  js/app.js
+  line-registration/admin-integration.js
+แต่ละส่วนในผลลัพธ์มี comment Source: บอกไฟล์ต้นฉบับ
+การแยกโค้ดนี้ไม่เพิ่ม HTTP request หรือ dependency ที่ต้องติดตั้ง
+
+ตรวจหลังแก้
+===========
+  node scripts/build-browser.mjs
+  node scripts/build-browser.mjs --check
+  node scripts/build-edge.mjs --check
+  node --test line-registration/*.test.mjs
+  node scripts/check-vendor-advisories.mjs
+
+ก่อนเผยแพร่
+===========
+  node scripts/release-version.mjs <major.minor.patch>
+  node scripts/build-browser.mjs --check
+  node --test line-registration/*.test.mjs
+  node scripts/sync-liff-site.mjs ../tk7-site-release
+
+release-version อัปเดตเวอร์ชันและสร้าง browser bundles ใหม่ให้เอง
+GitHub CI ตรวจว่าผลลัพธ์ตรงกับต้นฉบับทุกครั้งที่ push/pull request
+เว็บหลักและ LIFF ต้องใช้เวอร์ชันเดียวกัน
+
+ข้อควรระวัง
+===========
+- การสลับหน้า/วันต้องไม่บันทึกหรือเปลี่ยนตารางโดยอัตโนมัติ
+- การเขียนคะแนน/ตารางต้องตรวจ updated_at และเก็บ draft เมื่อชนกับอีกเครื่อง
+- อย่าโหลดข้อมูลพื้นหลังมาทับฟอร์มที่กำลังแก้
+- การนำเข้าจาก LINE ต้องแสดงผลตรวจสอบและยืนยันก่อนเขียน
+- ไม่ใส่ service-role key หรือ LINE token ใน browser assets/logs
+- ไม่ใช้ข้อมูลจริงในการทดสอบลบหรือแก้ฐานข้อมูล

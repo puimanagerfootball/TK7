@@ -1,0 +1,13 @@
+[
+  "00-context.js",
+  "01-styles.js",
+  "02-controls.js",
+  "03-data.js",
+  "04-actions-menu.js",
+  "05-team-list.js",
+  "06-roster-editor.js",
+  "07-recolor.js",
+  "08-form-sync.js",
+  "09-audit-log.js",
+  "10-events.js"
+]

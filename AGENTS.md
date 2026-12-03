@@ -20,6 +20,10 @@
 
 # Code and performance requirements
 
+- Edit main app source in `src/app/` and registration admin source in `src/registration-admin/`. Their `manifest.json` files define the assembly order.
+- `js/app.js` and `line-registration/admin-integration.js` are generated browser bundles. Run `node scripts/build-browser.mjs` after source changes; do not edit generated bundles directly.
+- Run `node scripts/build-browser.mjs --check` before publishing. Release tooling rebuilds both bundles automatically. See `CODE-MAP.txt` for file responsibilities and validation commands.
+
 - Keep score persistence in js/score-writer.js and numeric statistics in js/match-stats.js. Idle navigation must not write schedules.
 - Score/schedule edits compare updated_at before writing. Keep failed drafts and the explicit retry/discard flows; never silently overwrite a conflicting server revision.
 - Render the visible page only. Background score updates must not reset unsaved setup fields.

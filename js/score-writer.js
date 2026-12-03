@@ -37,12 +37,13 @@ create({save,onError=()=>{},onSaved=()=>{},delay=500,setTimer=setTimeout,clearTi
  function mark(date,schedule,version,baseline){
   const previous=drafts.get(date);
   drafts.set(date,{schedule:clone(schedule),baseline:previous?.baseline||clone(baseline||schedule),version:previous?.version??version,revision:(previous?.revision||0)+1,failed:false});
-  clearTimer(timer);timer=setTimer(()=>{timer=null;flush()},delay);
+  clearTimer(timer);timer=setTimer(()=>{timer=null;flush(undefined,true)},delay);
  }
- function flush(date){
-  clearTimer(timer);timer=null;
+ function flush(date,automatic=false){
+  // A date-specific save must not cancel the timer for drafts on other dates.
+  if(!date){clearTimer(timer);timer=null;}
   for(const key of date?[date]:[...drafts.keys()]){
-   if(!drafts.has(key)||queued.has(key))continue;
+   if(!drafts.has(key)||queued.has(key)||(automatic&&drafts.get(key).failed))continue;
    queued.add(key);
    chain=chain.then(async()=>{
     const draft=drafts.get(key);if(!draft){queued.delete(key);return;}
@@ -59,7 +60,7 @@ create({save,onError=()=>{},onSaved=()=>{},delay=500,setTimer=setTimeout,clearTi
   }
   return chain.then(()=>{
    const remaining=[...drafts].filter(([key,value])=>(!date||date===key)&&!value.failed);
-   if(remaining.length)return flush(date);
+   if(remaining.length)return flush(date,automatic);
    return ![...drafts.keys()].some(key=>!date||key===date);
   });
  }

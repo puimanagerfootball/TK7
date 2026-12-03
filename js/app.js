@@ -1,11 +1,7 @@
-/* ==========================================================================
-   TK7 app logic (Ver 7.1.0)
-   แยกจาก index.html เพื่อแก้/ค้นหาง่ายขึ้น
-   Sections (ค้นหาด้วย // --- SECTION:):
-     CONFIG, AUTH, REGISTRATION, SCHEDULE, LINEUP, SETUP,
-     SHARE/EXPORT, DATA/REALTIME, SCORES, TEMPLATES, BOOT
-   ========================================================================== */
+/* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
+/* TK7 app logic (Ver 7.1.1) */
     document.addEventListener('DOMContentLoaded', () => {
+// Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
         globalThis.TK7BrowserSafety.retireOwnWorker(navigator.serviceWorker, document.baseURI).then(function(removed) {
             if(removed) {
@@ -15,6 +11,7 @@
         });
     }
 
+// Source: src/app/01-config.js
 // --- SECTION: CONFIG ---
         const SUPABASE_URL = 'https://rwsyiiulfbolymxppvmy.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3c3lpaXVsZmJvbHlteHBwdm15Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMwMjAzMDQsImV4cCI6MjA4ODU5NjMwNH0.3CUw-Bjq_wzzCp6YSl3lThr8f0tWXLHVYnaVL8l1TVs';
@@ -32,6 +29,7 @@
             }
         });
 
+// Source: src/app/02-auth-redirect.js
 // --- SECTION: AUTH ---
         function openResetPasswordModal() {
             pendingPasswordRecovery = true;
@@ -103,7 +101,8 @@
         const TEAMS = [ { name: 'ทีมเขียว', slug: 'green' }, { name: 'ทีมแดง', slug: 'red' }, { name: 'ทีมขาว', slug: 'white' }, { name: 'ทีมฟ้า', slug: 'blue' }, { name: 'ทีมดำ', slug: 'black' }, { name: 'ทีมเหลือง', slug: 'yellow' }, { name: 'ทีมชมพู', slug: 'pink' }, { name: 'ทีมส้ม', slug: 'orange' }, { name: 'ทีมน้ำเงิน', slug: 'navy' }, { name: 'ทีมม่วง', slug: 'purple' } ];
         
         const teamOrderMap = new Map(TEAMS.map((team, index) => [team.slug, index]));
-        
+
+// Source: src/app/03-state.js
         function todayDateKey() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -294,6 +293,7 @@
         function saveScrollPosition() { lastScrollPosition = contentContainer.scrollTop; }
         function restoreScrollPosition() { if (shouldRestoreScroll) { requestAnimationFrame(() => { contentContainer.scrollTop = lastScrollPosition; }); } shouldRestoreScroll = false; }
 
+// Source: src/app/04-initialize.js
         async function initializeApp() {
             loginBtn.addEventListener('click', () => { setAuthModalTab('login'); loginModal.style.display = 'block'; });
             logoutBtn.addEventListener('click', handleLogout);
@@ -412,6 +412,7 @@
             });
         }
 
+// Source: src/app/05-account-access.js
         function setAuthModalTab(tab) {
             const isLogin = tab === 'login';
             document.getElementById('auth-tab-login').classList.toggle('active', isLogin);
@@ -532,6 +533,7 @@
             refreshAuthUI();
         }
 
+// Source: src/app/06-date-selection.js
         function updateGenerateButtonForDate(date) {
             const generateBtn = document.getElementById('generate-schedule-btn');
             if (!generateBtn) return;
@@ -615,6 +617,7 @@
             setActivePage(activePage);
         }
 
+// Source: src/app/07-account-actions.js
         function formatAuthError(error, fallback) {
             const msg = (error && error.message) ? error.message : '';
             const lower = msg.toLowerCase();
@@ -744,14 +747,20 @@
             await renderMembersList();
         }
 
+// Source: src/app/08-fixture-writes.js
         async function updateScheduleInDB(newSchedule, options = {}) {
             const { toastMessage = 'อัปเดตตารางแล้ว' } = options;
             saveScrollPosition();
             shouldRestoreScroll = true;
             if (!canManage()) return false;
             const date = currentDateKey;
+            const originalSchedule = JSON.stringify(appData[date]?.schedule);
             if (!await flushScoreSave(date)) return false;
             const day = appData[date];
+            if (JSON.stringify(day?.schedule) !== originalSchedule) {
+                showToast('คะแนนหรือตารางเปลี่ยนระหว่างบันทึก กรุณาตรวจแล้วลองอีกครั้ง');
+                return false;
+            }
             let result;
             try {
                 result = await window.TK7ScoreWriter.persist(db, {date,schedule:newSchedule,version:day?.updated_at,baseline:day?.schedule});
@@ -765,7 +774,8 @@
             return true;
         }
         function renderWithMorph(container, newHtml) { morphdom(container, `<div>${newHtml}</div>`, { childrenOnly: true }); }
-        
+
+// Source: src/app/09-schedule.js
 // --- SECTION: SCHEDULE ---
         let scheduleOpenerDraft = null; // { date, home, away }
 
@@ -1202,6 +1212,7 @@
             if (pageId === 'page-setup') loadSetupTemplates();
         }
 
+// Source: src/app/10-lineup.js
 // --- SECTION: LINEUP ---
         function getCurrentFormation() {
             return FORMATIONS.find(f => f.id === lineupFormationId) || FORMATIONS[0];
@@ -1508,7 +1519,8 @@
                 btn.disabled = false;
             }
         }
-        
+
+// Source: src/app/11-setup.js
 // --- SECTION: SETUP ---
         function setupPageSetup() {
             const contentWrapper = document.getElementById('setup-content-wrapper');
@@ -1704,7 +1716,8 @@
                 setTimeout(() => { toast.remove(); }, 2500);
             }, 2500);
         }
-        
+
+// Source: src/app/12-share-export.js
 // --- SECTION: SHARE/EXPORT ---
         let html2canvasFlight = null;
         function loadHtml2Canvas() {
@@ -1948,6 +1961,7 @@
             }
         }
 
+// Source: src/app/13-realtime.js
 // --- SECTION: DATA/REALTIME ---
         function listenToRealtimeChanges() {
             db.channel('match_days_changes', { config: { broadcast: { self: false } } })
@@ -2118,7 +2132,8 @@
         }
 
         function createNoDataMessage(message, icon) { return `<div id="no-data-message"><div class="icon">${globalThis.TK7Icons?.html(icon)||''}</div><p>${message}</p></div>`; }
-        
+
+// Source: src/app/14-scores.js
 // --- SECTION: SCORES ---
         const deferredScoreRefresh = new Set();
         const scoreEdits = new Map();
@@ -2327,6 +2342,7 @@
             return window.TK7MatchStats.calculate(appData[date], TEAMS);
         }
 
+// Source: src/app/15-templates.js
 // --- SECTION: TEMPLATES ---
         let setupTemplatesLoaded = false, setupTemplatesFlight = null;
         function loadSetupTemplates() {
@@ -2556,6 +2572,7 @@ document.getElementById('forgot-password-link').onclick = async (e) => {
     }
 };
 
+// Source: src/app/16-password-reset.js
 // --- บันทึกรหัสผ่านใหม่หลังคลิกลิงก์จากอีเมล ---
 document.getElementById('reset-password-form').onsubmit = async (e) => {
     e.preventDefault();
@@ -2590,6 +2607,7 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
     }
 };
 
+// Source: src/app/17-boot.js
 // --- SECTION: BOOT ---
         window.TK7UploadTactics = (video,poster) => window.TK7LineupMedia.upload({
             db, userId:currentUser?.id, approved:canManage(), video, poster

@@ -1,0 +1,20 @@
+[
+  "00-worker-recovery.js",
+  "01-config.js",
+  "02-auth-redirect.js",
+  "03-state.js",
+  "04-initialize.js",
+  "05-account-access.js",
+  "06-date-selection.js",
+  "07-account-actions.js",
+  "08-fixture-writes.js",
+  "09-schedule.js",
+  "10-lineup.js",
+  "11-setup.js",
+  "12-share-export.js",
+  "13-realtime.js",
+  "14-scores.js",
+  "15-templates.js",
+  "16-password-reset.js",
+  "17-boot.js"
+]
