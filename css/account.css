@@ -41,3 +41,5 @@ body>main{padding-bottom:110px}.section-heading{padding:0 2px}.section-heading h
 @media(max-width:700px){.account-header{padding:12px 18px}.intro{margin-bottom:16px}.section-heading{margin:20px 0 14px}.search-form{padding:13px;border-radius:16px}.venue-summary{gap:7px}.venue-summary-tools{gap:6px}.venue-summary .badge{padding:5px 7px}.venue-summary .disclosure-chevron{display:none}.venue-entry>.venue-edit{right:13px}.account-home-float span:last-child{font-size:13px}}
 
 .venue-entry{position:relative;min-width:0}.venue-entry>.venue-card{height:100%}
+
+.venue-entry>.venue-edit{display:grid;place-items:center;gap:0;line-height:1}.venue-entry>.venue-edit .tk7-icon{display:block;margin:0;width:22px;height:22px;line-height:1}.venue-entry>.venue-edit svg{display:block;margin:0;width:22px;height:22px}
