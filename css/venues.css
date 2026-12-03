@@ -23,3 +23,12 @@
 
 .venue-toolbar{padding:6px;background:#edf5e8;border:1px solid #b9d0ae;border-radius:18px;box-shadow:0 3px 12px #14321820;gap:6px}.venue-toolbar .venue-controls{background:transparent;border:0;padding:0 4px;box-shadow:none;border-radius:0}.venue-toolbar .venue-tools{padding-left:8px;gap:5px}.venue-toolbar .venue-tools a,.venue-toolbar .venue-tools button,.venue-toolbar .platform-admin-button{width:44px;height:44px;min-height:44px;padding:0;border-radius:12px}.venue-toolbar .venue-tool-label,.venue-toolbar .platform-admin-label{display:none}.venue-toolbar .venue-choice{gap:9px}.venue-toolbar .venue-tools .venue-account-action{box-shadow:none;background:#d7ebfa;border-color:#b6d8f0}.venue-toolbar .platform-admin-button{background:#6a439c;border-color:#573483;box-shadow:none}.venue-toolbar .venue-tools #venue-map{background:#fff;border-color:#cfdec8}
 @media(max-width:600px){.venue-toolbar{margin-top:10px;padding:5px;border-radius:16px;gap:5px}.venue-toolbar .venue-controls{padding-left:5px}.venue-toolbar .venue-choice{gap:7px}.venue-toolbar .venue-choice strong{font-size:13px}.venue-toolbar .venue-tools{padding-left:6px}.venue-toolbar .venue-tools a,.venue-toolbar .venue-tools button,.venue-toolbar .platform-admin-button{width:40px;height:42px;min-height:42px}.venue-toolbar .venue-tools{gap:4px}}
+
+/* One full-width pinned header for account and venue navigation. */
+#app .app-topbar{position:sticky;top:0;z-index:90;flex:none;width:100%;min-width:0;background:#edf5e8;border-bottom:1px solid #b9d0ae;box-shadow:0 3px 12px #1432181a}
+#app .app-topbar #auth-section{background:transparent;box-shadow:none;border-bottom:1px solid #cfdec8}
+#app .app-topbar .venue-toolbar{width:100%;max-width:none;align-self:stretch;margin:0;padding:8px 15px;border:0;border-radius:0;box-shadow:none;background:transparent;gap:8px}
+#app .app-topbar .venue-controls{flex:1;min-width:0;max-width:none;padding:0;background:transparent}
+#app .app-topbar .venue-choice{flex:1;min-width:0;max-width:none}.app-topbar .venue-choice strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .app-topbar .venue-tools{border-left:0;padding-left:8px}
+@media(max-width:600px){#app .app-topbar .venue-toolbar{padding:7px 10px;gap:6px}#app .app-topbar .venue-controls{padding:0}#app .app-topbar .venue-choice{gap:7px}#app .app-topbar .venue-tools{padding-left:5px}}
