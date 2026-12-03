@@ -10,23 +10,23 @@
  <meta name="theme-color" content="#103d2b">
 
     <meta name="apple-mobile-web-app-title" content="TK7">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png?v=7.2.0">
-    <link rel="icon" type="image/png" sizes="48x48" href="assets/icons/icon-48.png?v=7.2.0">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=7.2.0">
-    <link rel="manifest" href="manifest.json?v=7.2.0">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png?v=7.2.1">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/icons/icon-48.png?v=7.2.1">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=7.2.1">
+    <link rel="manifest" href="manifest.json?v=7.2.1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
 
     <script src="vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
     <script src="vendor/morphdom-2.7.0.min.js" integrity="sha384-GvO679xZge/ZQsypeI50Wg7FqQIjFNfdoVpniNdlJ0H3z/+RxLNIUBMDhvtU018w" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="css/app.css?v=7.2.0">
-    <link rel="stylesheet" href="css/motion.css?v=7.2.0">
-    <link rel="stylesheet" href="css/support-panels.css?v=7.2.0">
-    <link rel="stylesheet" href="css/speed-dial.css?v=7.2.0">
-    <link rel="stylesheet" href="line-registration/team-card.css?v=7.2.0">
-    <link rel="stylesheet" href="line-registration/privacy-control.css?v=7.2.0">
-    <link rel="stylesheet" href="css/venues.css?v=7.2.0">
+    <link rel="stylesheet" href="css/app.css?v=7.2.1">
+    <link rel="stylesheet" href="css/motion.css?v=7.2.1">
+    <link rel="stylesheet" href="css/support-panels.css?v=7.2.1">
+    <link rel="stylesheet" href="css/speed-dial.css?v=7.2.1">
+    <link rel="stylesheet" href="line-registration/team-card.css?v=7.2.1">
+    <link rel="stylesheet" href="line-registration/privacy-control.css?v=7.2.1">
+    <link rel="stylesheet" href="css/venues.css?v=7.2.1">
 </head>
 <body>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
@@ -53,7 +53,7 @@
     <div id="app">
         <div id="auth-section">
     <div class="auth-meta">
-        <span class="version-tag">Ver 7.2.0</span>
+        <span class="version-tag">Ver 7.2.1</span>
         <span id="user-info"></span>
     </div>
     <div class="auth-user-controls">
@@ -90,12 +90,12 @@
                                 <label for="start-time"><span class="label-full"><span data-tk7-icon="clock" aria-hidden="true"></span> เวลาเริ่มแข่งขัน</span><span class="label-short"><span data-tk7-icon="clock" aria-hidden="true"></span> เวลาเริ่ม</span></label>
                                 <input type="time" id="start-time" value="20:00">
                             </div>
-                        <button id="venue-save-defaults" type="button" class="btn btn-secondary" hidden><span data-tk7-icon="save" aria-hidden="true"></span> บันทึกเป็นค่าเริ่มต้นสนาม</button>
+                        <button id="venue-save-defaults" type="button" class="btn btn-secondary" hidden><span data-tk7-icon="save" aria-hidden="true"></span><span>บันทึกค่าเริ่มต้นสนาม</span></button>
                         </div>
                         <div class="card" id="advanced-options-card">
                             <div id="template-selector-container" class="form-group" style="display: none;">
                                <label for="template-selector"><span data-tk7-icon="list" aria-hidden="true"></span> รูปแบบตาราง</label>
-                               <div style="display: flex; gap: 8px;">
+                               <div class="setup-template-controls">
                                     <select id="template-selector" style="flex-grow: 1;"></select>
                                     <button id="manage-templates-btn" class="export-btn btn-manage" type="button"><span data-tk7-icon="settings" aria-hidden="true"></span> จัดการ</button>
                                 </div>
@@ -211,7 +211,7 @@
     <div id="login-modal" class="modal">
     <div class="modal-content auth-card">
         <button type="button" class="close-modal-btn auth-close" aria-label="ปิดหน้าต่างเข้าสู่ระบบ">×</button>
-        <div class="auth-brand"><img src="assets/icons/icon-192.png?v=7.2.0" width="64" height="64" alt="ตราสโมสร TK7"><div><strong>TK7</strong><span>FRIDAY NIGHT FOOTBALL</span></div></div>
+        <div class="auth-brand"><img src="assets/icons/icon-192.png?v=7.2.1" width="64" height="64" alt="ตราสโมสร TK7"><div><strong>TK7</strong><span>FRIDAY NIGHT FOOTBALL</span></div></div>
         <p class="auth-welcome">จัดทีม วางแผน พร้อมลงสนาม</p>
         <h2 id="auth-modal-title"><span data-tk7-icon="lock" aria-hidden="true"></span> เข้าสู่ระบบ</h2>
         <div class="share-mode-btns auth-switch" style="margin-top: 0;" aria-label="เลือกเข้าสู่ระบบหรือสมัครสมาชิก">
@@ -293,27 +293,27 @@
         </div>
     </div>
 
-    <script src="line-registration/direct-share-config.js?v=7.2.0" defer></script>
-    <script type="module" src="line-registration/direct-share.mjs?v=7.2.0"></script>
-    <script src="line-registration/backdrop-guard.js?v=7.2.0" defer></script>
-    <script src="line-registration/icons.js?v=7.2.0" defer></script>
-    <script src="line-registration/roster-summary.js?v=7.2.0" defer></script>
-    <script src="line-registration/native-roster-share.js?v=7.2.0" defer></script>
-    <script src="line-registration/name-paste.js?v=7.2.0" defer></script>
-    <script src="line-registration/roster-text.js?v=7.2.0" defer></script>
-    <script src="js/roster-import-ui.js?v=7.2.0" defer></script>
-    <script src="js/speed-dial.js?v=7.2.0" defer></script>
-    <script src="line-registration/admin-integration.js?v=7.2.0" defer></script>
-    <script src="line-registration/browser-safety.js?v=7.2.0" defer></script>
-    <script src="js/match-stats.js?v=7.2.0" defer></script>
-    <script src="js/score-writer.js?v=7.2.0" defer></script>
-    <script src="js/score-recovery.js?v=7.2.0" defer></script>
-    <script src="line-registration/venue.js?v=7.2.0" defer></script>
-    <script src="js/lineup-path.js?v=7.2.0" defer></script>
-    <script src="js/lineup-tactics.js?v=7.2.0" defer></script>
-    <script src="js/lineup-media.js?v=7.2.0" defer></script>
-    <script src="js/lineup-video.js?v=7.2.0" defer></script>
-    <script src="js/app.js?v=7.2.0" defer></script>
+    <script src="line-registration/direct-share-config.js?v=7.2.1" defer></script>
+    <script type="module" src="line-registration/direct-share.mjs?v=7.2.1"></script>
+    <script src="line-registration/backdrop-guard.js?v=7.2.1" defer></script>
+    <script src="line-registration/icons.js?v=7.2.1" defer></script>
+    <script src="line-registration/roster-summary.js?v=7.2.1" defer></script>
+    <script src="line-registration/native-roster-share.js?v=7.2.1" defer></script>
+    <script src="line-registration/name-paste.js?v=7.2.1" defer></script>
+    <script src="line-registration/roster-text.js?v=7.2.1" defer></script>
+    <script src="js/roster-import-ui.js?v=7.2.1" defer></script>
+    <script src="js/speed-dial.js?v=7.2.1" defer></script>
+    <script src="line-registration/admin-integration.js?v=7.2.1" defer></script>
+    <script src="line-registration/browser-safety.js?v=7.2.1" defer></script>
+    <script src="js/match-stats.js?v=7.2.1" defer></script>
+    <script src="js/score-writer.js?v=7.2.1" defer></script>
+    <script src="js/score-recovery.js?v=7.2.1" defer></script>
+    <script src="line-registration/venue.js?v=7.2.1" defer></script>
+    <script src="js/lineup-path.js?v=7.2.1" defer></script>
+    <script src="js/lineup-tactics.js?v=7.2.1" defer></script>
+    <script src="js/lineup-media.js?v=7.2.1" defer></script>
+    <script src="js/lineup-video.js?v=7.2.1" defer></script>
+    <script src="js/app.js?v=7.2.1" defer></script>
 
     <div id="template-manager-modal" class="modal">
         <div class="modal-content" style="max-width: 600px;">

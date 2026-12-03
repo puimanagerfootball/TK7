@@ -54,7 +54,10 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
   @media(max-width:680px){
    .tk7l-sharebar{grid-template-columns:1fr}
    #tk7-line-card{padding:14px!important}
-   .tk7l-header{grid-template-columns:minmax(0,1fr);gap:4px}
+   .tk7l-header{grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+   #tk7-line-card .tk7l-header h2{justify-content:flex-start;font-size:20px;line-height:1.35}
+   #tk7-line-card .tk7l-title-icon{width:30px;height:30px}
+   #tk7-line-card .tk7l-title-icon .tk7-icon{width:28px;height:28px;font-size:25px}
    #tk7-line-card .tk7l-dates{justify-self:stretch}
   }
 
