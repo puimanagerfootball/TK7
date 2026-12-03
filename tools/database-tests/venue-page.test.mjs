@@ -9,8 +9,8 @@ const venueA={id:'tk7',name:'TK7 Stadium',map_url:'https://maps.app.goo.gl/venue
 const venueB={id:'venue-b',name:'สนาม B',map_url:'https://maps.app.goo.gl/venue-b',default_start_time:'19:00',default_minutes:10,is_primary:false,is_visible:true,updated_at:'2026-12-03T12:00:00.123456+00:00'};
 const date='2026-12-04',uid='11111111-1111-4111-8111-111111111111';
 const wait=async predicate=>{for(let i=0;i<150;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('Page did not reach expected state');};
-async function page({search='',primary='tk7',signedIn=true,role='superadmin'}={}){
- const errors=[],calls=[],catalog=[{...venueA,is_primary:primary==='tk7'},{...venueB,is_primary:primary==='venue-b'}];
+async function page({search='',primary='tk7',signedIn=true,role='superadmin',defaults={}}={}){
+ const errors=[],calls=[],catalog=[{...venueA,...defaults,is_primary:primary==='tk7'},{...venueB,is_primary:primary==='venue-b'}];
  const virtualConsole=new VirtualConsole();virtualConsole.on('jsdomError',error=>errors.push(error.message));virtualConsole.on('error',(...args)=>errors.push(args.join(' ')));
  const dom=new JSDOM(fs.readFileSync(root+'/index.html','utf8'),{url:'https://puimanagerfootball.github.io/TK7/'+search,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
  const w=dom.window;
@@ -103,14 +103,10 @@ test('score recovery stays at its venue when switching away and returning',async
   assert.equal(p.calls.some(c=>c.path.endsWith('/match_days')&&c.method!=='GET'),false);assert.deepEqual(p.errors,[]);
  }finally{p.close();}
 });
-test('saved venue defaults apply to new dates without changing an already saved fixture',async()=>{
- const p=await page();try{
+test('owner-configured team colours and time apply to new dates without changing an already saved fixture',async()=>{
+ const p=await page({defaults:{default_teams:['green','red','white','blue'],default_minutes:12,default_start_time:'19:30'}});try{
   p.w.document.querySelector('.nav-btn[data-page="page-setup"]').click();
-  for(const sw of p.w.document.querySelectorAll('.team-switch'))sw.checked=['green','red','white','blue'].includes(sw.dataset.teamSlug);
-  p.w.document.getElementById('time-per-match').value='12';p.w.document.getElementById('start-time').value='19:30';
-  p.w.document.getElementById('venue-save-defaults').click();
-  await wait(()=>p.calls.some(c=>c.path.endsWith('/tk7_save_owned_venue'))&&!p.w.document.getElementById('venue-save-defaults').disabled);
-  const saved=p.catalog.find(v=>v.id==='tk7');assert.equal(saved.default_minutes,12);assert.deepEqual(saved.default_teams,['green','red','white','blue']);
+  assert.equal(p.w.document.getElementById('venue-save-defaults'),null);
   const input=p.w.document.getElementById('match-date');input.value='2026-12-11';input.dispatchEvent(new p.w.Event('change',{bubbles:true}));
   await wait(()=>p.calls.some(c=>c.params.get('match_date')==='eq.2026-12-11'));
   await new Promise(r=>setTimeout(r,20));
@@ -123,8 +119,8 @@ test('saved venue defaults apply to new dates without changing an already saved 
 });
 test('approved admins cannot use venue settings or save default settings',async()=>{
  const p=await page({role:'admin'});try{
-  assert.equal(p.w.document.getElementById('venue-manager-btn').hidden,true);assert.equal(p.w.document.getElementById('venue-save-defaults').hidden,true);
-  p.w.document.getElementById('venue-save-defaults').click();p.w.document.getElementById('venue-manager-btn').click();
+  assert.equal(p.w.document.getElementById('venue-manager-btn').hidden,true);assert.equal(p.w.document.getElementById('venue-save-defaults'),null);
+  p.w.document.getElementById('venue-manager-btn').click();
   await new Promise(r=>setTimeout(r,20));assert.equal(p.calls.some(c=>c.path.endsWith('/tk7_save_owned_venue')),false);assert.deepEqual(p.errors,[]);
  }finally{p.close();}
 });

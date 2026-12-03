@@ -19,6 +19,7 @@
 - Never unregister unrelated service workers on the shared GitHub Pages origin.
 
 # Code and performance requirements
+- Venue defaults (including team colours/count) belong in the account venue editor, not on the match setup page. Owner/admin and subscription details start collapsed and support search. Help is a standalone page; Privacy and Help must include Home navigation. Keep LIFF's daylight pitch and solid button theme consistent with the main app.
 - Venue/schema changes also require `npm test` in `tools/database-tests/` (local PostgreSQL and shipped-page integration checks). Keep fixtures, rosters, backups and exports scoped to their venue and organization. Platform authority, organization ownership and assigned venue administration are independent. Only platform admins approve subscriptions; only active owners/platform admins configure venues. Every session RPC must authorize its target session, regardless of request headers.
 
 - Edit main app source in `src/app/` and registration admin source in `src/registration-admin/`. Their `manifest.json` files define the assembly order.

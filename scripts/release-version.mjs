@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const version=process.argv[2];
 if(!/^\d+\.\d+\.\d+$/.test(version||''))throw Error('Usage: node scripts/release-version.mjs 4.0.19');
-for(const file of ['index.html','account.html','line-registration/register.html']){
+for(const file of ['index.html','account.html','help.html','line-registration/register.html']){
  const filename=path.join(root,file);
  let text=fs.readFileSync(filename,'utf8').replace(/Ver \d+\.\d+\.\d+/g,'Ver '+version);
  if(file.endsWith('.html'))text=text.replace(/((?:src|href)="(?!https?:)[^"]+\?v=)[^"]+/g,(_,prefix)=>prefix+version);

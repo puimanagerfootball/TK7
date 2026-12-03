@@ -106,6 +106,7 @@ function renderDates(){
  nav.hidden=visible.length<(sessionId?2:1);
 }
 function renderVenuePicker(){
+ const home=$('liff-home');if(home)home.href=window.TK7Venue.link('https://puimanagerfootball.github.io/TK7/',window.TK7_SELECTED_VENUE||window.TK7Venue.legacy);
  document.dispatchEvent(new CustomEvent('tk7:venue-selected'));
  const root=$('venue-picker'),picker=$('venue-select');if(!root||!picker)return;
  const choices=venueOptions.filter(v=>v.isVisible||v.id===venueId);root.hidden=choices.length<=1||!!window.TK7_SHARE_ONLY;

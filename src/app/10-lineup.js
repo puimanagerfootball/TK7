@@ -160,55 +160,6 @@
             });
         }
 
-        async function shareHelpInfographic() {
-            const btn = document.getElementById('share-help-btn');
-            const source = document.getElementById('help-infographic');
-            if (!btn || !source) return;
-            const originalText = btn.innerHTML;
-            btn.innerHTML = 'กำลังสร้าง...';
-            btn.disabled = true;
-
-            const exportCard = document.createElement('div');
-            exportCard.className = 'capture-stage pitch-export-bg';
-            exportCard.style.width = '720px';
-            exportCard.style.padding = '24px';
-            const clone = source.cloneNode(true);
-            clone.id = 'help-infographic-export';
-            clone.style.border = 'none';
-            clone.style.borderRadius = '14px';
-            exportCard.appendChild(clone);
-            document.body.appendChild(exportCard);
-
-            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-
-            try {
-                await loadHtml2Canvas();
-                const canvas = await html2canvas(exportCard, {
-                    backgroundColor: '#3d8b37',
-                    useCORS: true,
-                    scale: 2,
-                    logging: false,
-                    onclone: (doc) => prepareCaptureStage(doc.querySelector('.capture-stage'))
-                });
-                if (exportCard.parentNode) document.body.removeChild(exportCard);
-                const blob = await canvasToBlob(canvas, 'image/png');
-                if (!blob || blob.size < 500) throw new Error('รูปที่ได้ว่างหรือเล็กเกินไป');
-                await shareImageBlob(blob, 'TK7-HowTo.png', 'TK7 วิธีใช้งาน');
-            } catch (err) {
-                if (err && err.name === 'AbortError') {
-                    showToast('ยกเลิกการแชร์');
-                } else {
-                    console.error('Help share failed:', err);
-                    alert('สร้างรูปคู่มือไม่สำเร็จ: ' + (err.message || err));
-                }
-            } finally {
-                if (exportCard.parentNode) document.body.removeChild(exportCard);
-                purgeCaptureStages();
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-            }
-        }
-
         async function shareCurrentLineup() {
             window.TK7Tactics?.stop();
             rememberLineupDraft();

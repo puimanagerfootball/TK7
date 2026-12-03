@@ -10,7 +10,7 @@ src/app/                         ต้นฉบับแอปหลัก แ�
   04-initialize.js               เริ่มระบบและเชื่อม event handlers
   05-account-access.js           ตรวจบัญชี สิทธิ์ และแสดงเมนูบัญชี
   06-date-selection.js           โหลดและเลือกวันแข่ง/วันจัดทีม
-  07-account-actions.js          เข้าสู่ระบบ สมัคร ออก และจัดการสมาชิก
+  07-account-actions.js          เข้าสู่ระบบ สมัคร และออกจากระบบ
   08-fixture-writes.js           บันทึกการเปลี่ยนตารางแข่ง
   09-schedule.js                 ตารางแข่ง คู่เปิดสนาม และลำดับแมตช์
   10-lineup.js                   รายชื่อผู้เล่น ตำแหน่ง และแผนการเล่น
@@ -52,8 +52,10 @@ css/motion.css                  animation และ responsive overrides
 line-registration/registration.js  หน้าลงทะเบียนสำหรับผู้เล่น
 line-registration/server.mjs     API ลงทะเบียนและตรวจ LINE identity
 line-registration/venue.js       รูปแบบสนามร่วม ลิงก์ และขอบเขต query ตามสนาม
-src/app/18-venues.js             เลือกสนามและค่าเริ่มต้นตามสิทธิ์เจ้าของ
+src/app/18-venues.js             เลือกสนามและล้างแคช/ร่างเมื่อสลับสนาม
 account.html / js/account.js    สนามของฉัน คำขอใช้งาน แอดมินรายสนาม และอนุมัติแพ็กเกจ
+help.html / js/help-page.js      วิธีใช้แบบเต็มหน้าและแชร์รูปคู่มือ
+line-registration/site-theme.css ธีมสนามบอลสำหรับ LINE LIFF ให้ตรงกับเว็บหลัก
 css/account.css                 หน้าจัดการบัญชี/สนามที่รองรับมือถือ
 css/venues.css                  รูปแบบตัวเลือกและหน้าตั้งค่าสนาม
 tools/database-tests/           ทดสอบ PostgreSQL migration/สิทธิ์ และหน้าเว็บจริงผ่าน DOM จำลอง

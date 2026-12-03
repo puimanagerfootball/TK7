@@ -72,7 +72,6 @@
             const accountButton=document.getElementById('my-account-btn');if(accountButton)accountButton.hidden=!loggedIn||canConfigureVenue();
             document.querySelector('.nav-btn[data-page="page-setup"]').style.display = manage ? 'flex' : 'none';
             document.getElementById('delete-day-btn').style.display = manage ? 'inline-flex' : 'none';
-            document.getElementById('members-btn').style.display = isSuperAdmin() ? 'inline-block' : 'none';
             const pendingBanner = document.getElementById('pending-approval-banner');
             if (loggedIn && userProfile && userProfile.status === 'pending' && !manage) {
                 pendingBanner.style.display = 'block';
@@ -109,7 +108,6 @@
             }
             if (currentDateKey) renderAllPagesForDate(currentDateKey);
             const venueButton=document.getElementById('venue-manager-btn');if(venueButton)venueButton.hidden=!canConfigureVenue();
-            const defaultButton=document.getElementById('venue-save-defaults');if(defaultButton)defaultButton.hidden=!canConfigureVenue();
         }
 
         async function claimSuperadmin() {

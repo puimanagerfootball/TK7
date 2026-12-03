@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.2.1) */
+/* TK7 app logic (Ver 7.2.2) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -123,7 +123,7 @@
         let setupDateChosen = false;
         let lastScrollPosition = 0, shouldRestoreScroll = false;
         const contentContainer = document.getElementById('content');
-        const pages = document.querySelectorAll('.page'), navButtons = document.querySelectorAll('.nav-btn'), loginBtn = document.getElementById('login-btn'), logoutBtn = document.getElementById('logout-btn'), userInfo = document.getElementById('user-info'), loginModal = document.getElementById('login-modal'), membersModal = document.getElementById('members-modal');
+        const pages = document.querySelectorAll('.page'), navButtons = document.querySelectorAll('.nav-btn'), loginBtn = document.getElementById('login-btn'), logoutBtn = document.getElementById('logout-btn'), userInfo = document.getElementById('user-info'), loginModal = document.getElementById('login-modal');
         let dbTemplates = [];
 
         function canManage() {
@@ -317,13 +317,8 @@
             document.getElementById('signup-form').addEventListener('submit', handleSignup);
             document.getElementById('auth-tab-login').addEventListener('click', () => setAuthModalTab('login'));
             document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthModalTab('signup'));
-            document.getElementById('members-btn').addEventListener('click', openMembersModal);
             document.getElementById('help-btn').addEventListener('click', () => {
-                document.getElementById('help-modal').style.display = 'block';
-            });
-            document.getElementById('share-help-btn').addEventListener('click', shareHelpInfographic);
-            document.querySelector('#help-modal .close-modal-btn').addEventListener('click', () => {
-                document.getElementById('help-modal').style.display = 'none';
+                location.href='help.html';
             });
             
             document.getElementById('export-schedule-btn').addEventListener('click', (e) => handleExport('schedule-container', `TK7-Schedule-${currentDateKey}.png`, e.currentTarget));
@@ -355,9 +350,8 @@
                 }
             });
             document.querySelector('#login-modal .close-modal-btn').addEventListener('click', () => loginModal.style.display = 'none');
-            document.querySelector('#members-modal .close-modal-btn').addEventListener('click', () => membersModal.style.display = 'none');
             window.addEventListener('click', (event) => {
-                if (event.target == loginModal || event.target == membersModal) {
+                if (event.target == loginModal) {
                     event.target.style.display = "none";
                 }
             });
@@ -505,7 +499,6 @@
             const accountButton=document.getElementById('my-account-btn');if(accountButton)accountButton.hidden=!loggedIn||canConfigureVenue();
             document.querySelector('.nav-btn[data-page="page-setup"]').style.display = manage ? 'flex' : 'none';
             document.getElementById('delete-day-btn').style.display = manage ? 'inline-flex' : 'none';
-            document.getElementById('members-btn').style.display = isSuperAdmin() ? 'inline-block' : 'none';
             const pendingBanner = document.getElementById('pending-approval-banner');
             if (loggedIn && userProfile && userProfile.status === 'pending' && !manage) {
                 pendingBanner.style.display = 'block';
@@ -542,7 +535,6 @@
             }
             if (currentDateKey) renderAllPagesForDate(currentDateKey);
             const venueButton=document.getElementById('venue-manager-btn');if(venueButton)venueButton.hidden=!canConfigureVenue();
-            const defaultButton=document.getElementById('venue-save-defaults');if(defaultButton)defaultButton.hidden=!canConfigureVenue();
         }
 
         async function claimSuperadmin() {
@@ -706,75 +698,6 @@
             document.getElementById('login-form').reset();
             document.getElementById('signup-form').reset();
             refreshAuthUI();
-        }
-
-        async function openMembersModal() {
-            if (!isSuperAdmin()) return;
-            await renderMembersList();
-            membersModal.style.display = 'block';
-        }
-
-        async function renderMembersList() {
-            const list = document.getElementById('members-list');
-            list.innerHTML = '<p style="text-align:center;color:var(--text-muted);">กำลังโหลด...</p>';
-            const { data, error } = await db.from('profiles').select('*').order('created_at', { ascending: true });
-            if (error) {
-                list.textContent = '';
-                const errP = document.createElement('p');
-                errP.style.cssText = 'color:var(--team-red);text-align:center;';
-                errP.textContent = 'โหลดไม่สำเร็จ: ' + (error.message || '');
-                list.appendChild(errP);
-                return;
-            }
-            if (!data || data.length === 0) {
-                list.innerHTML = '<p style="text-align:center;color:var(--text-muted);">ยังไม่มีสมาชิก</p>';
-                return;
-            }
-            const pendingCount=data.filter(p=>p.status!=='approved'&&p.status!=='rejected').length;
-            const ordered=[...data].sort((a,b)=>({pending:0,approved:1,rejected:2}[a.status]??0)-({pending:0,approved:1,rejected:2}[b.status]??0));
-            list.innerHTML = '<div class="member-summary"><span>สมาชิก '+data.length+' คน</span><span>รออนุมัติ '+pendingCount+' คน</span></div>'+ordered.map(p => {
-                const statusLabel = p.status === 'approved' ? 'อนุมัติแล้ว' : (p.status === 'rejected' ? 'ปฏิเสธ' : 'รออนุมัติ');
-                const roleLabel = p.role === 'superadmin' ? 'Superadmin' : 'Admin';
-                const isSelf = currentUser && p.id === currentUser.id;
-                const safeName = escapeHtml(p.display_name || '-');
-                const safeEmail = escapeHtml(p.email || '');
-                const safeId = escapeHtml(p.id);
-                let actions = '';
-                if (p.role !== 'superadmin') {
-                    if (p.status !== 'approved') {
-                        actions += `<button type="button" class="export-btn member-approve-btn" data-id="${safeId}" ><span data-tk7-icon="check" aria-hidden="true"></span> อนุมัติ</button>`;
-                    }
-                    if (p.status !== 'rejected') {
-                        actions += `<button type="button" class="export-btn member-reject-btn" data-id="${safeId}" ><span data-tk7-icon="close" aria-hidden="true"></span> ปฏิเสธ</button>`;
-                    }
-                    if (p.status === 'approved') {
-                        actions += `<button type="button" class="export-btn member-pending-btn" data-id="${safeId}"><span data-tk7-icon="lock" aria-hidden="true"></span> พักสิทธิ์</button>`;
-                    }
-                }
-                const statusClass=['approved','rejected'].includes(p.status)?p.status:'pending';
-                return `<article class="member-card">
-                    <div class="member-identity"><div class="member-name">${safeName} ${isSelf ? '<small>คุณ</small>' : ''}</div><div class="member-email">${safeEmail}</div></div>
-                    <div class="member-badges"><span class="member-role">${roleLabel}</span><span class="member-status ${statusClass}">${statusLabel}</span></div>
-                    ${actions ? '<div class="member-actions">'+actions+'</div>' : ''}
-                </article>`;
-            }).join('');
-
-            list.querySelectorAll('.member-approve-btn').forEach(btn => btn.onclick = () => updateMemberStatus(btn.dataset.id, 'approved'));
-            list.querySelectorAll('.member-reject-btn').forEach(btn => btn.onclick = () => updateMemberStatus(btn.dataset.id, 'rejected'));
-            list.querySelectorAll('.member-pending-btn').forEach(btn => btn.onclick = () => updateMemberStatus(btn.dataset.id, 'pending'));
-        }
-
-        async function updateMemberStatus(memberId, status) {
-            if (!isSuperAdmin()) return;
-            const payload = {
-                status,
-                approved_at: status === 'approved' ? new Date().toISOString() : null,
-                approved_by: status === 'approved' ? currentUser.id : null
-            };
-            const { error } = await db.from('profiles').update(payload).eq('id', memberId);
-            if (error) { alert('อัปเดตไม่สำเร็จ: ' + error.message); return; }
-            showToast(status === 'approved' ? 'อนุมัติแล้ว' : (status === 'rejected' ? 'ปฏิเสธแล้ว' : 'พักสิทธิ์แล้ว'));
-            await renderMembersList();
         }
 
 // Source: src/app/08-fixture-writes.js
@@ -1407,55 +1330,6 @@
                 teamName: TEAMS.find(team => team.slug === lineupTeamSlug)?.name || lineupTeamSlug,
                 formation: formation.name
             });
-        }
-
-        async function shareHelpInfographic() {
-            const btn = document.getElementById('share-help-btn');
-            const source = document.getElementById('help-infographic');
-            if (!btn || !source) return;
-            const originalText = btn.innerHTML;
-            btn.innerHTML = 'กำลังสร้าง...';
-            btn.disabled = true;
-
-            const exportCard = document.createElement('div');
-            exportCard.className = 'capture-stage pitch-export-bg';
-            exportCard.style.width = '720px';
-            exportCard.style.padding = '24px';
-            const clone = source.cloneNode(true);
-            clone.id = 'help-infographic-export';
-            clone.style.border = 'none';
-            clone.style.borderRadius = '14px';
-            exportCard.appendChild(clone);
-            document.body.appendChild(exportCard);
-
-            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-
-            try {
-                await loadHtml2Canvas();
-                const canvas = await html2canvas(exportCard, {
-                    backgroundColor: '#3d8b37',
-                    useCORS: true,
-                    scale: 2,
-                    logging: false,
-                    onclone: (doc) => prepareCaptureStage(doc.querySelector('.capture-stage'))
-                });
-                if (exportCard.parentNode) document.body.removeChild(exportCard);
-                const blob = await canvasToBlob(canvas, 'image/png');
-                if (!blob || blob.size < 500) throw new Error('รูปที่ได้ว่างหรือเล็กเกินไป');
-                await shareImageBlob(blob, 'TK7-HowTo.png', 'TK7 วิธีใช้งาน');
-            } catch (err) {
-                if (err && err.name === 'AbortError') {
-                    showToast('ยกเลิกการแชร์');
-                } else {
-                    console.error('Help share failed:', err);
-                    alert('สร้างรูปคู่มือไม่สำเร็จ: ' + (err.message || err));
-                }
-            } finally {
-                if (exportCard.parentNode) document.body.removeChild(exportCard);
-                purgeCaptureStages();
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-            }
         }
 
         async function shareCurrentLineup() {
@@ -2765,10 +2639,10 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
             const choices=venueCatalog.filter(v=>v.isVisible||v.id===currentVenue.id||isSuperAdmin());
             for(const venue of choices){const option=document.createElement('option');option.value=venue.id;option.textContent=venue.name;picker.append(option);}
             picker.value=currentVenue.id;picker.hidden=choices.length<=1;picker.disabled=changingVenue;
-            const label=document.getElementById('venue-name');label.textContent=currentVenue.name;label.hidden=choices.length>1;
+            const label=document.getElementById('venue-name');label.textContent=currentVenue.name;label.title=currentVenue.name;label.hidden=choices.length>1;
             const map=document.getElementById('venue-map');map.href=currentVenue.mapUrl;
             document.getElementById('venue-manager-btn').hidden=!canConfigureVenue();
-            document.getElementById('venue-save-defaults').hidden=!canConfigureVenue();
+            document.getElementById('my-account-btn').hidden=!currentUser||canConfigureVenue();
         }
         async function initializeVenues() {
             await readVenues();
@@ -2783,7 +2657,6 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
             document.getElementById('time-per-match').value=currentVenue.defaultMinutes;
             document.getElementById('venue-select').onchange=event=>changeVenue(event.target.value);
             document.getElementById('venue-manager-btn').onclick=openVenueManager;
-            document.getElementById('venue-save-defaults').onclick=saveVenueDefaults;
             renderVenueControls();refreshAuthUI();
             resetSettingsForm();
             document.dispatchEvent(new CustomEvent('tk7:venue-changed'));
@@ -2816,23 +2689,6 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
                 await loadInitialData();
             }catch(error){showToast('เปลี่ยนสนามไม่สำเร็จ: '+error.message);}
             finally{changingVenue=false;renderVenueControls();}
-        }
-        async function saveVenueDefaults() {
-            if(!canConfigureVenue())return;
-            const owner=currentUser.id,id=currentVenue.id;
-            if(!canConfigureVenue()||owner!==currentUser?.id||id!==currentVenue.id)return;
-            const teams=[...document.querySelectorAll('.team-switch:checked')].map(sw=>sw.dataset.teamSlug);
-            const minutes=Number(document.getElementById('time-per-match').value),time=document.getElementById('start-time').value;
-            const template=document.getElementById('template-selector').value||null;
-            if(teams.length<2||teams.length>10||!Number.isInteger(minutes)||minutes<1||minutes>60||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return showToast('ตรวจจำนวนทีม เวลาเริ่ม และนาทีต่อแมตช์ก่อนบันทึก');
-            const button=document.getElementById('venue-save-defaults');button.disabled=true;fixtureChanges++;
-            try{
-                const {error}=await baseDb.rpc('tk7_save_owned_venue',{p_org:currentVenue.organizationId,p_id:id,p_name:currentVenue.name,p_map_url:currentVenue.mapUrl,p_start_time:time,p_minutes:minutes,p_visible:currentVenue.isVisible,p_primary:currentVenue.isPrimary,p_teams:teams,p_template:template,p_version:currentVenue.updatedAt});
-                if(error)throw error;
-                await readVenues();
-                if(owner===currentUser?.id&&id===currentVenue.id){currentVenue=venueCatalog.find(v=>v.id===id);renderVenueControls();showToast('บันทึกค่าเริ่มต้นของ '+currentVenue.name+' แล้ว ใช้กับวันแข่งใหม่');}
-            }catch(error){if(error.message==='Venue changed; refresh first'){await readVenues().catch(()=>{});if(owner===currentUser?.id&&id===currentVenue.id){currentVenue=venueCatalog.find(v=>v.id===id)||currentVenue;showToast('มีผู้เปลี่ยนค่าประจำสนามแล้ว กรุณาตรวจค่าและกดบันทึกอีกครั้ง');}}else showToast('บันทึกค่าเริ่มต้นไม่สำเร็จ: '+error.message);}
-            finally{fixtureChanges--;button.disabled=false;}
         }
         function openVenueManager() { if(canConfigureVenue())location.href='account.html'; }
 

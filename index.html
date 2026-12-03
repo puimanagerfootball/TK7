@@ -10,23 +10,23 @@
  <meta name="theme-color" content="#103d2b">
 
     <meta name="apple-mobile-web-app-title" content="TK7">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png?v=7.2.1">
-    <link rel="icon" type="image/png" sizes="48x48" href="assets/icons/icon-48.png?v=7.2.1">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=7.2.1">
-    <link rel="manifest" href="manifest.json?v=7.2.1">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png?v=7.2.2">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/icons/icon-48.png?v=7.2.2">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=7.2.2">
+    <link rel="manifest" href="manifest.json?v=7.2.2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
 
     <script src="vendor/supabase-2.119.0.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
     <script src="vendor/morphdom-2.7.0.min.js" integrity="sha384-GvO679xZge/ZQsypeI50Wg7FqQIjFNfdoVpniNdlJ0H3z/+RxLNIUBMDhvtU018w" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="css/app.css?v=7.2.1">
-    <link rel="stylesheet" href="css/motion.css?v=7.2.1">
-    <link rel="stylesheet" href="css/support-panels.css?v=7.2.1">
-    <link rel="stylesheet" href="css/speed-dial.css?v=7.2.1">
-    <link rel="stylesheet" href="line-registration/team-card.css?v=7.2.1">
-    <link rel="stylesheet" href="line-registration/privacy-control.css?v=7.2.1">
-    <link rel="stylesheet" href="css/venues.css?v=7.2.1">
+    <link rel="stylesheet" href="css/app.css?v=7.2.2">
+    <link rel="stylesheet" href="css/motion.css?v=7.2.2">
+    <link rel="stylesheet" href="css/support-panels.css?v=7.2.2">
+    <link rel="stylesheet" href="css/speed-dial.css?v=7.2.2">
+    <link rel="stylesheet" href="line-registration/team-card.css?v=7.2.2">
+    <link rel="stylesheet" href="line-registration/privacy-control.css?v=7.2.2">
+    <link rel="stylesheet" href="css/venues.css?v=7.2.2">
 </head>
 <body>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
@@ -53,14 +53,13 @@
     <div id="app">
         <div id="auth-section">
     <div class="auth-meta">
-        <span class="version-tag">Ver 7.2.1</span>
+        <span class="version-tag">Ver 7.2.2</span>
         <span id="user-info"></span>
     </div>
     <div class="auth-user-controls">
-        <a class="tk7-privacy-button" href="privacy.html" target="_blank" rel="noopener noreferrer" title="ดูรายละเอียดและขอแก้ไขหรือลบข้อมูล" aria-label="ความเป็นส่วนตัว"><span class="tk7-privacy-icon" aria-hidden="true"><span data-tk7-icon="shield" aria-hidden="true"></span></span><span class="auth-control-text">Privacy</span></a>
+        <a class="tk7-privacy-button" href="privacy.html" title="ดูรายละเอียดและขอแก้ไขหรือลบข้อมูล" aria-label="ความเป็นส่วนตัว"><span class="tk7-privacy-icon" aria-hidden="true"><span data-tk7-icon="shield" aria-hidden="true"></span></span><span class="auth-control-text">Privacy</span></a>
         <button id="help-btn" class="btn-help" type="button" title="วิธีใช้งาน" aria-label="วิธีใช้งาน"><span class="tk7-auth-label"><span data-tk7-icon="help" aria-hidden="true"></span><span class="auth-control-text">วิธีใช้</span></span></button>
         <button type="button" id="claim-superadmin-btn" class="export-btn" style="display:none;background:#f0b27a;color:#2a3d2e;" title="ตั้ง Superadmin คนแรก"><span class="tk7-auth-label"><span data-tk7-icon="shield" aria-hidden="true"></span><span class="auth-control-text">Superadmin</span></span></button>
-        <button id="members-btn" class="btn-secondary" style="display: none;" title="สมาชิก" aria-label="สมาชิก"><span class="tk7-auth-label"><span data-tk7-icon="users" aria-hidden="true"></span><span class="auth-control-text">สมาชิก</span></span></button>
         <button id="login-btn" class="btn-secondary" title="เข้าสู่ระบบ"><span class="tk7-auth-label"><span data-tk7-icon="lock" aria-hidden="true"></span><span>เข้าสู่ระบบ</span></span></button>
         <button id="logout-btn" class="btn-danger" title="ออกจากระบบ"><span data-tk7-icon="logout" aria-hidden="true"></span><span class="label-full">ออกจากระบบ</span><span class="label-short">ลงชื่อออก</span></button>
     </div>
@@ -70,7 +69,14 @@
 </div>
 
         <div id="score-save-status" hidden role="status" style="padding:10px 16px;background:#fff3d1;color:#4c3c14"><span></span> <button type="button" id="retry-score-save-btn">ลองบันทึกอีกครั้ง</button></div>
-        <section id="venue-controls" class="venue-controls" hidden aria-label="สนามแข่งขัน"><div class="venue-choice"><span data-tk7-icon="pin" aria-hidden="true"></span><strong id="venue-name"></strong><select id="venue-select" aria-label="เลือกสนาม"></select></div><div class="venue-tools"><a id="my-account-btn" href="account.html" hidden><span data-tk7-icon="users" aria-hidden="true"></span> สนามของฉัน</a><a id="venue-map" target="_blank" rel="noopener noreferrer"><span data-tk7-icon="pin" aria-hidden="true"></span> แผนที่</a><button id="venue-manager-btn" type="button" hidden><span data-tk7-icon="settings" aria-hidden="true"></span> สนามของฉัน</button></div></section>
+        <section id="venue-controls" class="venue-controls" hidden aria-label="สนามแข่งขัน">
+            <div class="venue-choice"><svg class="venue-pitch-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-football-pitch"></use></svg><strong id="venue-name"></strong><select id="venue-select" aria-label="เลือกสนาม"></select></div>
+            <div class="venue-tools">
+                <a id="venue-map" target="_blank" rel="noopener noreferrer" aria-label="เปิดแผนที่สนาม" title="แผนที่สนาม"><span data-tk7-icon="map" aria-hidden="true"></span><span class="venue-tool-label">แผนที่</span></a>
+                <a id="my-account-btn" class="venue-account-action" href="account.html" hidden aria-label="สนามของฉัน" title="สนามของฉัน"><span data-tk7-icon="home" aria-hidden="true"></span><span class="venue-tool-label">สนามของฉัน</span></a>
+                <button id="venue-manager-btn" class="venue-account-action" type="button" hidden aria-label="สนามของฉัน" title="สนามของฉัน"><span data-tk7-icon="home" aria-hidden="true"></span><span class="venue-tool-label">สนามของฉัน</span></button>
+            </div>
+        </section>
         <main id="content">
             <div id="page-setup" class="page">
                 <div id="setup-content-wrapper">
@@ -90,7 +96,6 @@
                                 <label for="start-time"><span class="label-full"><span data-tk7-icon="clock" aria-hidden="true"></span> เวลาเริ่มแข่งขัน</span><span class="label-short"><span data-tk7-icon="clock" aria-hidden="true"></span> เวลาเริ่ม</span></label>
                                 <input type="time" id="start-time" value="20:00">
                             </div>
-                        <button id="venue-save-defaults" type="button" class="btn btn-secondary" hidden><span data-tk7-icon="save" aria-hidden="true"></span><span>บันทึกค่าเริ่มต้นสนาม</span></button>
                         </div>
                         <div class="card" id="advanced-options-card">
                             <div id="template-selector-container" class="form-group" style="display: none;">
@@ -116,7 +121,7 @@
                 </div>
                 <div id="setup-login-prompt"></div>
             </div>
-            
+
             <div id="page-schedule" class="page">
                 <div class="page-header"><h1><span data-tk7-icon="calendar" aria-hidden="true"></span> ตารางการแข่งขัน</h1><button id="export-schedule-btn" class="export-btn line-share-btn" type="button"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63s-.281.63-.627.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.3C24 4.857 18.615.726 12 .726S0 4.857 0 10.3c0 4.812 4.269 8.842 10.03 9.608.391.084.922.258 1.057.469.122.192.08.492.039.682l-.169.975c-.052.303-.231 1.185 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.3"/></svg><span>แชร์ LINE</span></button></div>
                 <div class="date-selector-container">
@@ -198,7 +203,7 @@
                 </div>
             </div>
         </main>
-        
+
         <nav class="bottom-nav">
             <button class="nav-btn" data-page="page-setup"><span class="icon"><span data-tk7-icon="settings" aria-hidden="true"></span></span>จัดการทีม</button>
             <button class="nav-btn" data-page="page-schedule"><span class="icon"><span data-tk7-icon="calendar" aria-hidden="true"></span></span>ตารางแข่ง</button>
@@ -207,11 +212,11 @@
             <button class="nav-btn" data-page="page-leaderboard"><span class="icon"><span data-tk7-icon="trophy" aria-hidden="true"></span></span>ตารางคะแนน</button>
         </nav>
     </div>
-    
+
     <div id="login-modal" class="modal">
     <div class="modal-content auth-card">
         <button type="button" class="close-modal-btn auth-close" aria-label="ปิดหน้าต่างเข้าสู่ระบบ">×</button>
-        <div class="auth-brand"><img src="assets/icons/icon-192.png?v=7.2.1" width="64" height="64" alt="ตราสโมสร TK7"><div><strong>TK7</strong><span>FRIDAY NIGHT FOOTBALL</span></div></div>
+        <div class="auth-brand"><img src="assets/icons/icon-192.png?v=7.2.2" width="64" height="64" alt="ตราสโมสร TK7"><div><strong>TK7</strong><span>FRIDAY NIGHT FOOTBALL</span></div></div>
         <p class="auth-welcome">จัดทีม วางแผน พร้อมลงสนาม</p>
         <h2 id="auth-modal-title"><span data-tk7-icon="lock" aria-hidden="true"></span> เข้าสู่ระบบ</h2>
         <div class="share-mode-btns auth-switch" style="margin-top: 0;" aria-label="เลือกเข้าสู่ระบบหรือสมัครสมาชิก">
@@ -233,15 +238,11 @@
         <p id="forgot-password-wrap" style="text-align: center; margin-top: 15px;">
             <a href="#" id="forgot-password-link" style="color: var(--primary-color); font-size: 14px;">ลืมรหัสผ่าน?</a>
         </p>
-        <a class="auth-privacy" href="privacy.html" target="_blank" rel="noopener noreferrer">ความเป็นส่วนตัวและการดูแลข้อมูล</a>
+        <a class="auth-privacy" href="privacy.html">ความเป็นส่วนตัวและการดูแลข้อมูล</a>
     </div>
 </div>
 
-    <div id="members-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="members-title">
-        <div class="modal-content"><button type="button" class="close-modal-btn" aria-label="ปิดสมาชิก">×</button><h2 id="members-title"><span data-tk7-icon="users" aria-hidden="true"></span> สมาชิกและสิทธิ์</h2><p class="support-intro">ตรวจคำขอสมัคร และจัดการสิทธิ์ผู้ดูแลระบบ</p>
-            <div id="members-list"></div>
-        </div>
-    </div>
+
 
 <!-- เพิ่ม Modal สำหรับตั้งรหัสผ่านใหม่ (ซ่อนไว้ก่อน) -->
 <div id="reset-password-modal" class="modal">
@@ -264,56 +265,29 @@
         </form>
     </div>
 </div>
-    <div id="help-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
-        <div class="modal-content">
-            <button type="button" class="close-modal-btn" aria-label="ปิดวิธีใช้">×</button>
-            <div class="help-modal-toolbar">
-                <h2 id="help-title"><span data-tk7-icon="help" aria-hidden="true"></span> วิธีใช้งาน TK7</h2>
-                <button type="button" id="share-help-btn" class="export-btn line-share-btn"><svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63s-.281.63-.627.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.3C24 4.857 18.615.726 12 .726S0 4.857 0 10.3c0 4.812 4.269 8.842 10.03 9.608.391.084.922.258 1.057.469.122.192.08.492.039.682l-.169.975c-.052.303-.231 1.185 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.3"/></svg><span>แชร์รูป</span></button>
-            </div>
-            <div class="help-scroll">
-                <div id="help-infographic" class="help-infographic">
-<div class="help-hero"><p class="brand">เริ่มใช้งาน TK7</p><p class="tagline">จัดทีม ลงชื่อ และติดตามการแข่งขันในที่เดียว</p></div>
-<section class="help-section"><h3><span class="num">1</span> จัดการแข่งขัน</h3><div class="help-grid">
-<article class="help-card"><p class="title"><span data-tk7-icon="settings" aria-hidden="true"></span> จัดการทีม</p><p>เลือกวันแข่ง ตั้งสีทีมและเวลา แล้วเปิดลงทะเบียนเมื่อพร้อมรับรายชื่อ</p></article>
-<article class="help-card"><p class="title"><span data-tk7-icon="calendar" aria-hidden="true"></span> ตารางแข่งขัน</p><p>เลือกคู่เปิดสนาม กดสุ่มด้วยปุ่ม VS หรือเลือกทีมเอง แล้วกดบันทึกตาราง</p></article>
-<article class="help-card"><p class="title"><span data-tk7-icon="edit" aria-hidden="true"></span> บันทึกผล</p><p>ปรับคะแนนทั้งสองฝั่งให้ครบ แล้วกดสัญลักษณ์บันทึกตรงกลาง เมื่อบันทึกแล้วปุ่มจะเปลี่ยนเป็นรีเซ็ต</p></article>
-<article class="help-card"><p class="title"><span data-tk7-icon="trophy" aria-hidden="true"></span> ตารางคะแนน</p><p>ดูอันดับ คะแนน และผลต่างประตูของวันที่เลือกได้ทั้งมือถือและคอม</p></article>
-</div></section>
-<section class="help-section"><h3><span class="num">2</span> ลงชื่อและแชร์</h3><div class="help-grid">
-<article class="help-card"><p class="title"><span data-tk7-icon="users" aria-hidden="true"></span> รายชื่อผู้เล่น</p><p>เปิดเมนูลงทะเบียนเพื่อเปิด–ปิดรับรายชื่อ เมนูแชร์และนำเข้าใช้ส่งสรุปกลุ่มใหญ่ กลุ่มย่อย หรือนำเข้าข้อความจาก LINE</p></article>
-<article class="help-card"><p class="title"><span data-tk7-icon="share" aria-hidden="true"></span> ส่งผ่าน LINE</p><p>มือถือกดส่งสรุปแล้วเลือก LINE จากเมนูแชร์เครื่อง คอมเลือกแชต LINE ได้เลย กลุ่มย่อยเลือกสีทีมก่อนส่ง</p></article>
-<article class="help-card"><p class="title"><span data-tk7-icon="shirt" aria-hidden="true"></span> แผนการเล่น</p><p>ลากจากผู้เล่นเพื่อวาดทางวิ่ง กดค้างแล้วลากเพื่อย้ายตำแหน่ง แตะสองครั้งเพื่อใส่ชื่อ กดเล่นเพื่อดูการเคลื่อนไหว</p></article>
-<article class="help-card"><p class="title"><span data-tk7-icon="play" aria-hidden="true"></span> ภาพและวิดีโอ</p><p>ใช้ปุ่มแชร์ LINE เพื่อเลือกภาพหรือวิดีโอ วิดีโอพร้อมแล้วกดส่ง LINE หากเครื่องไม่มีตัวเลือกแชร์ไฟล์ ให้ดาวน์โหลดแล้วส่งในแชต</p></article>
-</div><p class="help-note">ก่อนยืนยันนำเข้าจาก LINE ให้ตรวจวันที่ สีทีม และรายการเพิ่ม–ลบทุกครั้ง</p></section>
-<section class="help-section"><h3><span class="num">3</span> บัญชีและสิทธิ์</h3><div class="help-roles"><div class="role-pill"><div class="role-name">ผู้เยี่ยมชม</div><p>ดูตาราง ผล และคะแนน ใช้แผนการเล่นชั่วคราวและแชร์ภาพได้</p></div><div class="role-pill"><div class="role-name">Admin</div><p>สมัครแล้วรออนุมัติ จึงจัดการทีม รายชื่อ ตาราง และผลแข่งขันได้</p></div><div class="role-pill"><div class="role-name">Superadmin</div><p>จัดการแข่งขันและอนุมัติหรือพักสิทธิ์ Admin ผ่านเมนูสมาชิก</p></div></div><p class="help-note">ลืมรหัสผ่าน: เปิดหน้าเข้าสู่ระบบ เลือกลืมรหัสผ่าน แล้วตั้งรหัสใหม่ผ่านลิงก์ในอีเมล</p></section>
-                    <div class="help-footer">TK7 FridayNight · กดปุ่ม <span data-tk7-icon="help" aria-hidden="true"></span> วิธีใช้ มุมบนขวาได้ทุกเมื่อ</div>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <script src="line-registration/direct-share-config.js?v=7.2.1" defer></script>
-    <script type="module" src="line-registration/direct-share.mjs?v=7.2.1"></script>
-    <script src="line-registration/backdrop-guard.js?v=7.2.1" defer></script>
-    <script src="line-registration/icons.js?v=7.2.1" defer></script>
-    <script src="line-registration/roster-summary.js?v=7.2.1" defer></script>
-    <script src="line-registration/native-roster-share.js?v=7.2.1" defer></script>
-    <script src="line-registration/name-paste.js?v=7.2.1" defer></script>
-    <script src="line-registration/roster-text.js?v=7.2.1" defer></script>
-    <script src="js/roster-import-ui.js?v=7.2.1" defer></script>
-    <script src="js/speed-dial.js?v=7.2.1" defer></script>
-    <script src="line-registration/admin-integration.js?v=7.2.1" defer></script>
-    <script src="line-registration/browser-safety.js?v=7.2.1" defer></script>
-    <script src="js/match-stats.js?v=7.2.1" defer></script>
-    <script src="js/score-writer.js?v=7.2.1" defer></script>
-    <script src="js/score-recovery.js?v=7.2.1" defer></script>
-    <script src="line-registration/venue.js?v=7.2.1" defer></script>
-    <script src="js/lineup-path.js?v=7.2.1" defer></script>
-    <script src="js/lineup-tactics.js?v=7.2.1" defer></script>
-    <script src="js/lineup-media.js?v=7.2.1" defer></script>
-    <script src="js/lineup-video.js?v=7.2.1" defer></script>
-    <script src="js/app.js?v=7.2.1" defer></script>
+
+    <script src="line-registration/direct-share-config.js?v=7.2.2" defer></script>
+    <script type="module" src="line-registration/direct-share.mjs?v=7.2.2"></script>
+    <script src="line-registration/backdrop-guard.js?v=7.2.2" defer></script>
+    <script src="line-registration/icons.js?v=7.2.2" defer></script>
+    <script src="line-registration/roster-summary.js?v=7.2.2" defer></script>
+    <script src="line-registration/native-roster-share.js?v=7.2.2" defer></script>
+    <script src="line-registration/name-paste.js?v=7.2.2" defer></script>
+    <script src="line-registration/roster-text.js?v=7.2.2" defer></script>
+    <script src="js/roster-import-ui.js?v=7.2.2" defer></script>
+    <script src="js/speed-dial.js?v=7.2.2" defer></script>
+    <script src="line-registration/admin-integration.js?v=7.2.2" defer></script>
+    <script src="line-registration/browser-safety.js?v=7.2.2" defer></script>
+    <script src="js/match-stats.js?v=7.2.2" defer></script>
+    <script src="js/score-writer.js?v=7.2.2" defer></script>
+    <script src="js/score-recovery.js?v=7.2.2" defer></script>
+    <script src="line-registration/venue.js?v=7.2.2" defer></script>
+    <script src="js/lineup-path.js?v=7.2.2" defer></script>
+    <script src="js/lineup-tactics.js?v=7.2.2" defer></script>
+    <script src="js/lineup-media.js?v=7.2.2" defer></script>
+    <script src="js/lineup-video.js?v=7.2.2" defer></script>
+    <script src="js/app.js?v=7.2.2" defer></script>
 
     <div id="template-manager-modal" class="modal">
         <div class="modal-content" style="max-width: 600px;">

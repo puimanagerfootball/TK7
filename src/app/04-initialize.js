@@ -15,13 +15,8 @@
             document.getElementById('signup-form').addEventListener('submit', handleSignup);
             document.getElementById('auth-tab-login').addEventListener('click', () => setAuthModalTab('login'));
             document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthModalTab('signup'));
-            document.getElementById('members-btn').addEventListener('click', openMembersModal);
             document.getElementById('help-btn').addEventListener('click', () => {
-                document.getElementById('help-modal').style.display = 'block';
-            });
-            document.getElementById('share-help-btn').addEventListener('click', shareHelpInfographic);
-            document.querySelector('#help-modal .close-modal-btn').addEventListener('click', () => {
-                document.getElementById('help-modal').style.display = 'none';
+                location.href='help.html';
             });
             
             document.getElementById('export-schedule-btn').addEventListener('click', (e) => handleExport('schedule-container', `TK7-Schedule-${currentDateKey}.png`, e.currentTarget));
@@ -53,9 +48,8 @@
                 }
             });
             document.querySelector('#login-modal .close-modal-btn').addEventListener('click', () => loginModal.style.display = 'none');
-            document.querySelector('#members-modal .close-modal-btn').addEventListener('click', () => membersModal.style.display = 'none');
             window.addEventListener('click', (event) => {
-                if (event.target == loginModal || event.target == membersModal) {
+                if (event.target == loginModal) {
                     event.target.style.display = "none";
                 }
             });
