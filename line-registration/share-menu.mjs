@@ -1,4 +1,4 @@
-import {buildMenuMessage,shareAvailability,shareErrorText,closeSharedView} from './share-card.mjs?v=20261103-root-share';
+import {buildMenuMessage,shareAvailability,shareErrorText,closeSharedView} from './share-card.mjs?v=7.2.0';
 export {buildMenuMessage,shareAvailability,shareErrorText,closeSharedView};
 
 const explicitShareView=()=>{
@@ -32,10 +32,20 @@ if(explicitShareView()) {
  panel.querySelector('.tk7-share-inner').append(button,status,back);
  let sdkReady=false;
  button.disabled=true;status.textContent='กำลังเตรียม LINE… / Preparing LINE…';
- if(window.liff?.ready)window.liff.ready.then(()=>{
+ function syncVenuePreview(){
+  const venue=window.TK7_SELECTED_VENUE;if(!venue)return;
+  const name=panel.querySelector('.tk7-card-head p');if(name)name.textContent='@ '+venue.name;
+  const map=panel.querySelector('.tk7-card-map');if(map)map.href=venue.mapUrl;
+  const join=panel.querySelector('.tk7-card-join');if(join)join.href=globalThis.TK7Venue.link('https://liff.line.me/2012278818-W0pIi2y0',venue);
+  back.href=globalThis.TK7Venue.link('https://puimanagerfootball.github.io/TK7/',venue);
+ }
+ document.addEventListener('tk7:venue-selected',syncVenuePreview);
+ if(window.liff?.ready)Promise.all([window.liff.ready,window.TK7_VENUE_READY]).then(()=>{
+  if(!window.TK7_SELECTED_VENUE&&window.TK7_REQUESTED_VENUE!=='tk7')throw Error('โหลดข้อมูลสนามไม่สำเร็จ กรุณาเปิดหน้าใหม่');
+  syncVenuePreview();
   sdkReady=true;button.disabled=false;
   status.textContent='กดปุ่มด้านบนเพื่อเลือกกลุ่ม / Tap the button above to choose recipients';
- });
+ }).catch(error=>{button.disabled=true;status.textContent=error.message;});
  else{button.disabled=false;status.textContent='กรุณาเปิดผ่าน LINE / Please open in LINE';}
  button.addEventListener('click',async()=>{
   button.disabled=true;status.textContent='กำลังเปิดเมนูแชร์… / Opening share picker…';

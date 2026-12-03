@@ -51,7 +51,7 @@ test('an obsolete read cannot show a connection error while a newer refresh is q
  assert.deepEqual(applied,['latest']);
 });
 function deletionHarness(selected,sessions){
- const context={data:{settings:{group_id:'dataset',environment:'production'},sessions},lastSig:'old',pulledFor:'old',refreshOverview:{invalidate(){}},renderCalls:0,Event:class{}};
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},data:{settings:{group_id:'dataset',environment:'production'},sessions},lastSig:'old',pulledFor:'old',refreshOverview:{invalidate(){}},renderCalls:0,Event:class{}};
  const input={value:selected,dispatchEvent(){}};
  context.$=()=>input;context.date=()=>input.value;context.cfg=()=>context.data.settings;context.render=()=>context.renderCalls++;
  const begin=source.indexOf(' function removeDeletedSession('),end=source.indexOf('\n // หลายวันเปิดรับ:',begin);
@@ -70,7 +70,7 @@ test('deleting the last day clears selection; switching during deletion keeps th
 });
 test('date switching renders synchronously and cancels pending time/colour writes',()=>{
  let handler,renders=0;const cleared=[];
- const context={$:()=>({addEventListener:(_,h)=>{handler=h;}}),clearTimeout:x=>cleared.push(x),syncTimer:1,presetTimer:2,pulledFor:'old',lastSig:'old',data:{},render:()=>renders++,load:()=>{throw Error('cached switch must not fetch');}};
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},$:()=>({addEventListener:(_,h)=>{handler=h;}}),clearTimeout:x=>cleared.push(x),syncTimer:1,presetTimer:2,pulledFor:'old',lastSig:'old',data:{},render:()=>renders++,load:()=>{throw Error('cached switch must not fetch');}};
  const begin=source.indexOf(" $('match-date')?.addEventListener('change',"),end=source.indexOf(" document.addEventListener('tk7:setup-date-ready'",begin);
  vm.runInNewContext(source.slice(begin,end),context);handler();assert.equal(renders,1);assert.deepEqual(cleared,[1,2]);
 });
@@ -78,7 +78,7 @@ test('a late match-day request cannot overwrite the most recently selected day',
  const app=fs.readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
  const begin=app.indexOf('        async function prepareSetupFormForDate('),end=app.indexOf('        async function loadInitialData(',begin);
  const pending=new Map(),applied=[];const input={value:''};
- const context={document:{getElementById:()=>input,dispatchEvent(){}},CustomEvent:class{},ensureDateLoaded:date=>{const d=deferred();pending.set(date,d);return d.promise;},updateGenerateButtonForDate(){},canManage:()=>true,appData:{a:{settings:{id:'a'}},b:{settings:{id:'b'}}},loadSettingsFromData:s=>applied.push(s.id),resetSettingsForm(){}};
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},document:{getElementById:()=>input,dispatchEvent(){}},CustomEvent:class{},ensureDateLoaded:date=>{const d=deferred();pending.set(date,d);return d.promise;},updateGenerateButtonForDate(){},canManage:()=>true,appData:{a:{settings:{id:'a'}},b:{settings:{id:'b'}}},loadSettingsFromData:s=>applied.push(s.id),resetSettingsForm(){}};
  vm.runInNewContext(app.slice(begin,end),context);
  const a=context.prepareSetupFormForDate('a'),b=context.prepareSetupFormForDate('b');
  pending.get('b').resolve();await b;pending.get('a').resolve();await a;assert.deepEqual(applied,['b']);

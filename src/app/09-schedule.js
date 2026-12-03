@@ -256,13 +256,14 @@
             const settings = { ...dayData.settings, activeTeams: finalOrder };
             const finalSchedule = buildScheduleFromTeamOrder(finalOrder, settings.templateId);
             const existing = {updated_at:dayData.updated_at};
+            fixtureChanges++;
             try {
                 if (!await flushScoreSave(date)) return;
                 await window.TK7ScoreWriter.replaceFixture(db, {date,settings,schedule:finalSchedule,existing});
             } catch (error) {
                 alert('เกิดข้อผิดพลาด: ' + error.message);
                 return;
-            }
+            } finally {fixtureChanges--;}
             scheduleOpenerDraft = null;
             showToast('อัปเดตตารางแข่งขันแล้ว');
             if (date === currentDateKey) await loadDataForDate(date, { syncSetupDate: false });

@@ -3,6 +3,8 @@
             db.channel('match_days_changes', { config: { broadcast: { self: false } } })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'match_days' }, async (payload) => {
                     const changedDate = payload.new?.match_date || payload.old?.match_date;
+                    const changedVenue=payload.new?.venue_id||payload.old?.venue_id||'tk7';
+                    if(changedVenue!==currentVenue.id)return;
                     if (!changedDate) return;
                     if (scoreWriter.hasPending(changedDate) || scoreWriter.isSaving(changedDate)) {
                         deferredScoreRefresh.add(changedDate);
@@ -36,6 +38,7 @@
         
         let matchDayLoadSeq=0;
         async function loadDataForDate(date, options = {}) {
+            const venueAtStart=venueEpoch;
             const requestSeq=++matchDayLoadSeq;
             const { syncSetupDate = true } = options;
             const dateChanged = currentDateKey !== date;
@@ -52,7 +55,7 @@
             if (dateChanged) renderVisiblePage(date);
             
             const { data: results, error } = await db.from('match_days').select('*').eq('match_date', date);
-            if (requestSeq!==matchDayLoadSeq||currentDateKey!==date) return;
+            if (venueAtStart!==venueEpoch||requestSeq!==matchDayLoadSeq||currentDateKey!==date) return;
             if (typeof scoreWriter !== 'undefined' && scoreWriter.hasPending(date)) {
                 deferredScoreRefresh.add(date);
                 renderAllPagesForDate(date);
@@ -95,14 +98,16 @@
 
         function resetSettingsForm() {
             if (!canManage()) return;
-            document.getElementById('time-per-match').value = 8;
-            document.getElementById('start-time').value = '20:00';
+            document.getElementById('time-per-match').value = currentVenue.defaultMinutes;
+            document.getElementById('start-time').value = currentVenue.defaultStartTime;
             document.querySelectorAll('.team-switch').forEach((sw, index) => {
-                sw.checked = index < 5;
+                sw.checked = currentVenue.defaultTeams.includes(sw.dataset.teamSlug);
             });
+            document.getElementById('template-selector').value='';
             refreshOpenerDropdowns();
             updateAdvancedOptions();
-            document.getElementById('template-selector').selectedIndex = 0;
+            const selector=document.getElementById('template-selector');
+            if([...selector.options].some(o=>o.value===currentVenue.defaultTemplateId))selector.value=currentVenue.defaultTemplateId;
             renderSchedulePreview(false);
         }
 

@@ -9,7 +9,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {
 test('a fixture edit cannot overwrite a score committed while waiting for the previous save',async()=>{
  const pending=deferred(),writes=[],messages=[];
  const original=[{home:'green',away:'red',homeScore:1,awayScore:0}];
- const ctx={currentDateKey:'a',appData:{a:{schedule:original,updated_at:'v1'}},db:{},
+ const ctx={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},currentDateKey:'a',appData:{a:{schedule:original,updated_at:'v1'}},db:{},
   canManage:()=>true,saveScrollPosition(){},shouldRestoreScroll:false,
   flushScoreSave:()=>pending.promise,showToast:m=>messages.push(m),alert:assert.fail,renderVisiblePage(){},
   window:{TK7ScoreWriter:{persist:async(_,input)=>{writes.push(input);return {updated_at:'v3'};}}}};
@@ -22,7 +22,7 @@ test('a fixture edit cannot overwrite a score committed while waiting for the pr
 function formHarness(){
  const calls=[],timers=[];let selected='a',minutes=8,time='20:15';
  const sessions={a:{id:'sa',time_per_match:8,start_time:'20:15',is_open:true},b:{id:'sb',time_per_match:8,start_time:'20:15',is_open:true}};
- const ctx={syncTimer:null,presetTimer:null,s:sessions.a,date:()=>selected,session:()=>sessions[selected],
+ const ctx={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},syncTimer:null,presetTimer:null,s:sessions.a,date:()=>selected,session:()=>sessions[selected],
   minutes:()=>minutes,startTime:()=>time,checkedTeams:()=>selected==='a'?['green']:['blue'],canManage:()=>true,
   clearTimeout(){},setTimeout:fn=>{timers.push(fn);return timers.length;},
   rpc:async(name,args)=>{calls.push({name,args});},load:async()=>{},logWeb:async()=>{},say(){},render(){},errText:e=>e.message};
@@ -63,7 +63,7 @@ test('the surviving background timer saves other dates without retrying a failed
 });
 test('ordinary fixture edits use the revision returned by the preceding score save',async()=>{
  const schedule=[{home:'green',away:'red',homeScore:2,awayScore:1}],writes=[];
- const ctx={currentDateKey:'a',appData:{a:{schedule,updated_at:'v1'}},db:{},canManage:()=>true,
+ const ctx={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},currentDateKey:'a',appData:{a:{schedule,updated_at:'v1'}},db:{},canManage:()=>true,
   saveScrollPosition(){},shouldRestoreScroll:false,showToast(){},alert:assert.fail,renderVisiblePage(){},
   flushScoreSave:async()=>{ctx.appData.a.updated_at='v2';return true;},
   window:{TK7ScoreWriter:{persist:async(_,input)=>{writes.push(input);return {updated_at:'v3'};}}}};

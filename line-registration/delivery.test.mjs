@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {buildMenuMessage,shareAvailability,shareErrorText,closeSharedView} from './share-menu.mjs';
 test('custom signup URL is retained in card CTA',()=>{
  const m=buildMenuMessage('https://example.test/join');
- assert.equal(m.contents.footer.contents[0].action.uri,'https://example.test/join');
+ assert.equal(m.contents.footer.contents[0].action.uri,'https://example.test/join?venue=tk7');
 });
 test('share diagnostics distinguish permission and browser without exposing identity or tokens',()=>{
  const d=shareAvailability({id:'public-id',getContext:()=>({liffId:'public-id',userId:'private-user',accessTokenHash:'private-token',availability:{shareTargetPicker:{permission:false}}}),isApiAvailable:()=>false,getLineVersion:()=>null,getOS:()=>'web',isInClient:()=>false});

@@ -16,8 +16,9 @@ globalThis.TK7ScoreRecovery = (() => {
         return {home:match.home,away:match.away,homeScore,awayScore};
     }
     const same = (a,b) => JSON.stringify(cleanMatch(a)) === JSON.stringify(cleanMatch(b));
-    function create(storage, now=Date.now) {
-        const key = (user,date) => prefix+encodeURIComponent(user)+'.'+date;
+    function create(storage, now=Date.now, venue='tk7') {
+        const venueId=()=>typeof venue==='function'?venue():venue;
+        const key = (user,date) => prefix+encodeURIComponent(user)+'.'+(venueId()==='tk7'?'':venueId()+'.')+date;
         function remove(user,date) {try {storage.removeItem(key(user,date));return true;} catch {return false;}}
         function read(user,date) {
             if (!user || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
@@ -26,7 +27,7 @@ globalThis.TK7ScoreRecovery = (() => {
                 if (!raw) return null;
                 if (raw.length>300000) throw Error('Too large');
                 const value=JSON.parse(raw);
-                if (value.user!==user||value.date!==date||!Number.isFinite(value.savedAt)||
+                if (value.user!==user||value.date!==date||(value.venue||'tk7')!==venueId()||!Number.isFinite(value.savedAt)||
                     value.savedAt>now()+60000||now()-value.savedAt>=lifetime||
                     !Array.isArray(value.baseline)||!Array.isArray(value.desired)||
                     value.baseline.length!==value.desired.length||value.baseline.length>200) throw Error('Invalid recovery');
@@ -43,7 +44,7 @@ globalThis.TK7ScoreRecovery = (() => {
                 if (base.length!==next.length||base.length>200) return false;
                 if(next.some((m,i)=>m.home!==base[i].home||m.away!==base[i].away))return false;
                 if (base.every((m,i)=>same(m,next[i]))) return remove(user,date);
-                storage.setItem(key(user,date),JSON.stringify({user,date,savedAt:now(),baseline:base,desired:next}));
+                storage.setItem(key(user,date),JSON.stringify({user,date,venue:venueId(),savedAt:now(),baseline:base,desired:next}));
                 return true;
             } catch {return false;}
         }

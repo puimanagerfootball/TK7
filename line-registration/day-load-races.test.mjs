@@ -11,7 +11,7 @@ const initialSource = app.slice(app.indexOf('        let initialDataLoadSeq'), a
 
 function setupHarness() {
     const reads = [];
-    const ctx = {appData: {}, console, db: {from: () => ({select: () => ({eq: () => ({maybeSingle: () => {
+    const ctx={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},appData: {}, console, db: {from: () => ({select: () => ({eq: () => ({maybeSingle: () => {
         const d = deferred(); reads.push(d); return d.promise;
     }})})})}};
     vm.createContext(ctx); vm.runInContext(setupSource, ctx);
@@ -36,7 +36,7 @@ test('failed setup reads can be retried without retaining a rejected flight', as
 });
 function initialHarness() {
     const reads = [], views = [], setups = [], input = {value: 'a'};
-    const ctx = {matchDayLoadSeq: 0, currentDateKey: 'a', setupDateChosen: false,
+    const ctx={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},matchDayLoadSeq: 0, currentDateKey: 'a', setupDateChosen: false,
         document: {getElementById: () => input}, console, activePage: 'page-schedule',
         db: {from: () => ({select: () => ({order: () => {const d = deferred(); reads.push(d); return d.promise;}})})},
         todayDateKey: () => 'today', updateDateSelectorsUI() {}, datePreference: () => null,
@@ -79,7 +79,7 @@ test('deleting a fixture compares the displayed revision and rejects conflicts',
 });
 test('day deletion waits for score writes, blocks duplicate clicks and uses the saved revision', async () => {
     const pending = deferred(), calls = [], drafts = new Map([['a#0',{}], ['b#0',{}]]);
-    const ctx = {currentUser:{id:'one'},scoreRecoveryStore:{remove(){}},canManage: () => true, confirm: () => true, alert: assert.fail,
+    const ctx={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},currentUser:{id:'one'},scoreRecoveryStore:{remove(){}},canManage: () => true, confirm: () => true, alert: assert.fail,
         document: {getElementById: () => ({value:'a'})}, db:{}, appData:{a:{updated_at:'v1'}}, scoreEdits:drafts,
         flushScoreSave: async () => {await pending.promise; ctx.appData.a.updated_at='v2'; return true;},
         window:{TK7ScoreWriter:{deleteFixture: async (_, args) => calls.push(args)}}, showToast() {}, loadInitialData: async () => {}};
@@ -94,7 +94,7 @@ test('day deletion waits for score writes, blocks duplicate clicks and uses the 
 
 test('invalid score input never silently becomes a different score', () => {
     const values = [], notices = [];
-    const ctx = {updateScore: (_,team,n) => values.push([team,n]), patchMatchScoreCardUI() {}, showToast: m => notices.push(m)};
+    const ctx={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},updateScore: (_,team,n) => values.push([team,n]), patchMatchScoreCardUI() {}, showToast: m => notices.push(m)};
     vm.createContext(ctx);
     vm.runInContext(app.slice(app.indexOf('        function updateScoreFromInput('), app.indexOf('        function resetScore(')), ctx);
     const input = {dataset: {index:'0',team:'away'}};

@@ -12,7 +12,10 @@ function tk7RecoverLineAccount(account,{sdk,location,storage,liffId,manual=false
  if(sdk.isInClient()){
   // LIFF browser authenticates on init; login/logout are external-browser APIs.
   const target=new URL('https://liff.line.me/'+liffId);
-  for(const name of ['date','lang','tk7_login_retry'])if(url.searchParams.has(name))target.searchParams.set(name,url.searchParams.get(name));
+  for(const name of ['date','venue','lang','tk7_login_retry']){
+   const value=url.searchParams.get(name)||(state?new URL(state,'https://tk7.invalid').searchParams.get(name):null);
+   if(value!==null)target.searchParams.set(name,value);
+  }
   location.replace(target.href);
  }else{sdk.logout();sdk.login({redirectUri:url.href})}
  return true;
@@ -43,6 +46,7 @@ const dateLabel=d=>{try{return new Date(d+"T00:00:00+07:00").toLocaleDateString(
 const MAX=7;
 const demo=new URLSearchParams(location.search).has("demo");
 let dates=[],sessionId="",roster=null,busy=false,loadSeq=0,myName="",showMore=false;
+let venueId=window.TK7_REQUESTED_VENUE||'tk7',venueOptions=[];
 let loginPromptVisible=false;
 const expandedFree=new Set();
 const collapsed=new Set((()=>{try{return globalThis.TK7BrowserSafety.readCollapsed(localStorage)}catch{return[]}})());
@@ -75,7 +79,7 @@ function recoverLogin(account,manual=false){
 }
 async function api(action,payload={}){
  if(demo)return demoApi(action,payload);
- const r=await fetch(window.TK7_CONFIG.apiUrl,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(25000),body:JSON.stringify({action,lang,idToken:liff.getIDToken(),accessToken:liff.getAccessToken(),sessionId,...payload})});
+ const r=await fetch(window.TK7_CONFIG.apiUrl,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(25000),body:JSON.stringify({action,lang,idToken:liff.getIDToken(),accessToken:liff.getAccessToken(),sessionId,...payload,venue:venueId})});
  const result=await r.json().catch(()=>({}));
  if(r.status===401&&result.relogin){const redirecting=recoverLogin({status:'expired_access_token'});throw Error(redirecting?T('relogin'):(lang==='en'?'Please close and reopen this page to sign in again':'กรุณาปิดหน้านี้แล้วเปิดใหม่เพื่อเข้าสู่ระบบอีกครั้ง'))}
  if(!r.ok)throw Error(result.error||T("down"));
@@ -101,6 +105,20 @@ function renderDates(){
  }
  nav.hidden=visible.length<(sessionId?2:1);
 }
+function renderVenuePicker(){
+ document.dispatchEvent(new CustomEvent('tk7:venue-selected'));
+ const root=$('venue-picker'),picker=$('venue-select');if(!root||!picker)return;
+ const choices=venueOptions.filter(v=>v.isVisible||v.id===venueId);root.hidden=choices.length<=1||!!window.TK7_SHARE_ONLY;
+ picker.replaceChildren(...choices.map(v=>el('option',{value:v.id,text:v.name})));picker.value=venueId;
+ picker.onchange=async()=>{
+  if(busy){picker.value=venueId;return;}
+  busy=true;picker.disabled=true;venueId=picker.value;loadSeq++;sessionId='';roster=null;dates=[];selected.clear();closeSheet();renderDates();renderBoard();
+  const url=new URL(location.href);url.searchParams.set('venue',venueId);url.searchParams.delete('date');history.replaceState(null,'',url);
+  try{const result=await api('dates');dates=result.dates||[];window.TK7_SELECTED_VENUE=window.TK7Venue.normalize(result.venue);venueOptions=(result.venues||[]).map(window.TK7Venue.normalize);
+   sessionId=(dates.find(d=>d.isOpen)||dates[0])?.id||'';renderDates();if(sessionId)await loadRoster(true,true);else fail(T('noDates'));
+  }catch(error){fail(error.message);}finally{busy=false;picker.disabled=false;renderVenuePicker();}
+ };
+}
 // การ์ดข้อมูลแมตช์ (ดีไซน์เดียวกับการ์ดตอบกลับในไลน์)
 const dmy=d=>{const [y,m,dd]=String(d||"").split("-").map(Number);return y?dd+"-"+m+"-"+y:""};
 function renderInfo(){
@@ -110,13 +128,13 @@ function renderInfo(){
  const row=(icon,lab,val,href)=>el(href?"a":"div",{class:"m-row",href:href||null,target:href?"_blank":null,rel:href?"noopener":null},
   el("span",{class:"m-ico"},globalThis.TK7Icons?.node(icon)),el("span",{class:"m-txt"},el("small",{text:lab}),el("b",{class:href?"link":"",text:val})));
  const card=el("div",{class:"match"},
-  el("div",{class:"m-head"},el("div",{},el("div",{class:"m-title"},globalThis.TK7Icons?.node("ball"),el("span",{text:" FOOTBALL MATCH"})),el("div",{class:"m-sub",text:"@ TK7 Stadium"})),
+  el("div",{class:"m-head"},el("div",{},el("div",{class:"m-title"},globalThis.TK7Icons?.node("ball"),el("span",{text:" FOOTBALL MATCH"})),el("div",{class:"m-sub",text:'@ '+(roster.venue||window.TK7_SELECTED_VENUE||window.TK7Venue.legacy).name})),
    roster.isOpen?el("span",{class:"m-badge",text:lang==="en"?"OPEN":"เปิดรับ"}):el("span",{class:"m-badge off",text:lang==="en"?"CLOSED":"ปิดรับแล้ว"})),
   el("div",{class:"m-rows"},
    row("calendar","Date / วันที่",dmy(roster.matchDate||d.date)),
    row("clock","Kick-off / เวลาเตะ",(roster.startTime||d.startTime||"20:00")+(lang==="en"?"":" น.")),
    row("clock",lang==="en"?"Per match":"เวลาต่อแมตช์",(roster.timePerMatch||d.timePerMatch||8)+(lang==="en"?" min":" นาที")),
-   row("pin","Location / สถานที่",lang==="en"?"Open map ›":"เปิดแผนที่ ›","https://maps.app.goo.gl/37K6rD4LqWA5Qz5KA")),
+   row("pin","Location / สถานที่",lang==="en"?"Open map ›":"เปิดแผนที่ ›",(roster.venue||window.TK7_SELECTED_VENUE||window.TK7Venue.legacy).mapUrl)),
   el("div",{class:"m-foot"},el("span",{text:T("teams",{t:teams,p:roster.entries.length})}),
    el("button",{type:"button",class:"m-hist",text:T("history"),onclick:()=>openHistory(false)})));
  if(roster.schedule?.matches?.length)card.append(el("div",{class:"schedule-actions"},el("button",{type:"button",class:"schedule-view",text:lang==="en"?"View schedule":"ดูตารางแข่ง",onclick:openSchedule}),el("button",{type:"button",class:"schedule-share",text:lang==="en"?"Share image":"แชร์รูปตารางแข่ง",onclick:shareSchedule})));
@@ -131,7 +149,7 @@ async function openRosterSummary(mode='all'){
    if(!liff.isLoggedIn()||!liff.isApiAvailable('shareTargetPicker'))throw Error(lang==='en'?'Please reopen this page in LINE.':'กรุณาเปิดหน้านี้ผ่าน LINE อีกครั้ง');
    return liff.shareTargetPicker([{type:'text',text}]);
   },
-  getSnapshot:()=>({match_date:roster?.matchDate,start_time:roster?.startTime,is_open:roster?.isOpen,preset_teams:roster?.presetTeams,roster}),
+  getSnapshot:()=>({venue:roster?.venue||window.TK7_SELECTED_VENUE,match_date:roster?.matchDate,start_time:roster?.startTime,is_open:roster?.isOpen,preset_teams:roster?.presetTeams,roster}),
   teams:COLORS.filter(([t])=>(roster?.presetTeams||[]).includes(t)||(roster?.entries||[]).some(e=>e.team===t)).map(([slug])=>({slug,label:label(slug)})),
   onSent:()=>toast(lang==='en'?'Player summary sent':'ส่งสรุปรายชื่อแล้ว'),onError:error=>toast(error.message)
  }))return;
@@ -398,6 +416,7 @@ async function loadRosterNow(showSkeleton=false){
   if(prev){payload.knownRosterRevision=prev.revision;payload.knownScheduleVersion=prev.scheduleVersion;}
   const {rosterUnchanged,...result}=await api("roster",payload);if(seq!==loadSeq||sid!==sessionId)return;
   const next={...(rosterUnchanged?prev:{schedule:prev?.schedule??null,scheduleVersion:prev?.scheduleVersion}),...result,sessionKey:sid};
+  if(next.schedule&&next.venue)next.schedule={...next.schedule,venue:next.venue};
   const changes=prev&&!quiet&&prev.revision!==next.revision?diffRoster(prev,next):[];quiet=false;
   if(prev&&Object.keys(next).every(k=>JSON.stringify(prev[k])===JSON.stringify(next[k])))return;
   if(changes.length)fresh=new Set(changes.filter(c=>c.id).map(c=>c.id));
@@ -426,7 +445,7 @@ function showLineLogin(){
   el("p",{},el("a",{href:'privacy.html',target:'_blank',rel:'noopener noreferrer',text:'ความเป็นส่วนตัว / Privacy'})),
   el("button",{type:'button',class:'primary',text:lang==='en'?'Sign in with LINE':'เข้าสู่ระบบด้วย LINE',onclick:()=>liff.login({redirectUri:location.href})})));
 }
-(async()=>{
+window.TK7_VENUE_READY=(async()=>{
  try{
   if(!demo){
    const c=window.TK7_CONFIG;
@@ -436,8 +455,11 @@ function showLineLogin(){
    try{myName=liff.getDecodedIDToken()?.name||""}catch{}
    try{if(!localStorage.getItem(LANG_KEY)){const l=(liff.getLanguage()||"").toLowerCase();if(l){lang=l.startsWith("th")?"th":"en";applyLang()}}}catch{}
   }
-  if(window.TK7_SHARE_ONLY)return;
   const r=await api("dates");dates=r.dates||[];
+  venueOptions=(r.venues||[window.TK7Venue.legacy]).map(window.TK7Venue.normalize);
+  window.TK7_SELECTED_VENUE=window.TK7Venue.normalize(r.venue||window.TK7Venue.legacy);
+  renderVenuePicker();
+  if(window.TK7_SHARE_ONLY)return;
   const recoverOptions={sdk:liff,location,liffId:window.TK7_CONFIG.liffId};
   try{recoverOptions.storage=sessionStorage}catch{}
   if(tk7RecoverLineAccount(r.account,recoverOptions))return;

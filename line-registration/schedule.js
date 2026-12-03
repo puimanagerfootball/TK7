@@ -6,7 +6,7 @@ globalThis.TK7Schedule=(()=>{
   if(day.schedule.some(m=>!m||!Object.hasOwn(teams,m.home)||!Object.hasOwn(teams,m.away)||m.home===m.away))return null;
   const settings=day.settings||{},startTime=/^([01]\d|2[0-3]):[0-5]\d(:00)?$/.test(settings.startTime)?settings.startTime.slice(0,5):'20:00';
   const duration=Number(settings.timePerMatch);
-  return {date:day.match_date,startTime,timePerMatch:Number.isInteger(duration)&&duration>=1&&duration<=60?duration:8,matches:day.schedule.map(m=>({home:m.home,away:m.away}))};
+  return {date:day.match_date,startTime,timePerMatch:Number.isInteger(duration)&&duration>=1&&duration<=60?duration:8,matches:day.schedule.map(m=>({home:m.home,away:m.away})),...(day.venue?{venue:day.venue}:{})};
  }
  const label=(slug,lang='th')=>teams[slug]?.[lang==='en'?1:0]||slug;
  const dateLabel=date=>date.split('-').reverse().join('-');

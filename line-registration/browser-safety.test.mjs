@@ -34,7 +34,7 @@ test('privacy notice is accessible from both entry points and mirrored without c
 test('signed-out signup explains shared access before initiating LINE login',()=>{
  const source=fs.readFileSync(new URL('registration.js',import.meta.url),'utf8');let view,logins=0;
  const context={lang:'en',loginPromptVisible:false,$:()=>({replaceChildren:n=>view=n}),el:(tag,props={},...children)=>({tag,...props,children}),liff:{login:options=>{assert.equal(options.redirectUri,'https://example.test/register.html');logins++}},location:{href:'https://example.test/register.html'}};
- vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function showLineLogin(){'),source.indexOf('(async()=>{',source.indexOf('function showLineLogin(){'))),context);
+ vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function showLineLogin(){'),source.indexOf('window.TK7_VENUE_READY=',source.indexOf('function showLineLogin(){'))),context);
  context.showLineLogin();assert.equal(logins,0);assert.equal(context.loginPromptVisible,true);
  const button=view.children.find(n=>n.tag==='button');assert.equal(button.text,'Sign in with LINE');button.onclick();assert.equal(logins,1);
 });

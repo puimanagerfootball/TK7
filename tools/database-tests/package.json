@@ -1,0 +1,12 @@
+{
+  "name": "tk7-database-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "jsdom": "31.0.1"
+  }
+}

@@ -3,6 +3,8 @@
             saveScrollPosition();
             shouldRestoreScroll = true;
             if (!canManage()) return false;
+            fixtureChanges++;
+            try {
             const date = currentDateKey;
             const originalSchedule = JSON.stringify(appData[date]?.schedule);
             if (!await flushScoreSave(date)) return false;
@@ -22,6 +24,7 @@
             if (currentDateKey === date) renderVisiblePage(date);
             if (toastMessage) showToast(toastMessage);
             return true;
+            } finally {fixtureChanges--;}
         }
         function renderWithMorph(container, newHtml) { morphdom(container, `<div>${newHtml}</div>`, { childrenOnly: true }); }
         

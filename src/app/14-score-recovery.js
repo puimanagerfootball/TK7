@@ -1,10 +1,10 @@
 // Recovery belongs to the signed-in administrator and never writes to the server.
         const scoreRecoveryStore = (() => {
-            try {return window.TK7ScoreRecovery.create(localStorage);} catch {return window.TK7ScoreRecovery.create(null);}
+            try {return window.TK7ScoreRecovery.create(localStorage,Date.now,()=>currentVenue.id);} catch {return window.TK7ScoreRecovery.create(null,Date.now,()=>currentVenue.id);}
         })();
         const activeScoreRecoveries = new Set();
         let recoveryStorageWarning = false;
-        const recoveryKey = date => (currentUser?.id||'')+'|'+date;
+        const recoveryKey = date => (currentUser?.id||'')+'|'+currentVenue.id+'|'+date;
         function recoveryForDate(date) {
             if (!canManage()||!currentUser?.id||activeScoreRecoveries.has(recoveryKey(date))) return null;
             return scoreRecoveryStore.read(currentUser.id,date);
@@ -32,15 +32,16 @@
             bar.hidden=!record;
             if(!record)return false;
             const owner=currentUser.id;
+            const venue=currentVenue.id;
             bar.querySelector('[data-recovery-message]').textContent='พบคะแนนที่ยังไม่บันทึกในเครื่องนี้ · '+date;
             const detail=bar.querySelector('[data-recovery-detail]');detail.textContent='';
             const restore=bar.querySelector('[data-recovery-restore]');restore.disabled=false;
             restore.onclick=async()=>{
-                if(owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
+                if(venue!==currentVenue.id||owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
                 const user=owner;restore.disabled=true;
                 try {
                     const {data:day,error}=await db.from('match_days').select('*').eq('match_date',date).maybeSingle();
-                    if(user!==currentUser?.id||date!==currentDateKey||!canManage())return;
+                    if(venue!==currentVenue.id||user!==currentUser?.id||date!==currentDateKey||!canManage())return;
                     if(error)throw error;
                     const result=scoreRecoveryStore.plan(record,day?.schedule);
                     if(result.conflicts.length) {
@@ -58,7 +59,7 @@
                 finally {restore.disabled=false;}
             };
             bar.querySelector('[data-recovery-discard]').onclick=()=>{
-                if(owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
+                if(venue!==currentVenue.id||owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
                 if(!confirm('ลบคะแนนสำรองวันที่ '+date+' ในเครื่องนี้?'))return;
                 scoreRecoveryStore.remove(currentUser.id,date);
                 activeScoreRecoveries.add(recoveryKey(date));

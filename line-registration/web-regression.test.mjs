@@ -4,7 +4,7 @@ const between=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.inde
 test('fixture column rows are cleared when resizing from desktop to tablet',()=>{
  let wide=true;
  const add={style:{}},container={style:{},querySelectorAll:()=>[1,2,3,4,5],querySelector:()=>add};
- const context={window:{matchMedia:query=>{assert.equal(query,'(min-width: 1024px)');return {matches:wide}}}};
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},window:{matchMedia:query=>{assert.equal(query,'(min-width: 1024px)');return {matches:wide}}}};
  vm.createContext(context);
  vm.runInContext(between('        function applyColumnMajorGrid(','        async function handleMainClick('),context);
  context.applyColumnMajorGrid(container);
@@ -17,7 +17,7 @@ test('fixture column rows are cleared when resizing from desktop to tablet',()=>
 });
 test('failed setup reads keep the form instead of resetting it to defaults',async()=>{
  const input={value:'2026-11-27'},notices=[];
- const context={document:{getElementById:()=>input},ensureDateLoaded:async()=>{throw Error('offline')},
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},document:{getElementById:()=>input},ensureDateLoaded:async()=>{throw Error('offline')},
   showToast:text=>notices.push(text),resetSettingsForm:()=>assert.fail('must not reset'),
   updateGenerateButtonForDate:()=>assert.fail('must not apply unavailable data')};
  vm.createContext(context);
@@ -27,7 +27,7 @@ test('failed setup reads keep the form instead of resetting it to defaults',asyn
 });
 test('late template options preserve the saved fixture template',()=>{
  const select={value:'',set innerHTML(value){this.value='first';}},container={style:{}};
- const context={document:{getElementById:id=>id==='template-selector'?select:id==='match-date'?{value:'2026-11-27'}:container,querySelectorAll:()=>[{},{}]},
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},document:{getElementById:id=>id==='template-selector'?select:id==='match-date'?{value:'2026-11-27'}:container,querySelectorAll:()=>[{},{}]},
   appData:{'2026-11-27':{settings:{templateId:'saved'}}},dbTemplates:[{id:'first',name:'First',team_count:2},{id:'saved',name:'Saved',team_count:2}],escapeHtml:value=>value};
  vm.createContext(context);
  vm.runInContext(between('        function updateTemplateSelector()','        function getCanonicallySortedTeams('),context);
@@ -41,7 +41,7 @@ test('score controls stage 3–1 and commit only the confirmed 3–2',()=>{
  const date='2026-11-13',writes=[];
  let confirmed=false;
  const day={schedule:[{home:'green',away:'blue',homeScore:3,awayScore:0}]};
- const context={currentDateKey:date,appData:{[date]:day},canManage:()=>true,pendingPasswordRecovery:false,
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},currentDateKey:date,appData:{[date]:day},canManage:()=>true,pendingPasswordRecovery:false,
   patchMatchScoreCardUI(){},saveScoreRecovery(){},recoveryForDate:()=>null,scheduleLeaderboardRefresh(){},confirm:()=>confirmed,queueScoreSave:()=>writes.push(day.schedule[0].awayScore)};
  vm.createContext(context);
  vm.runInContext(between('        const scoreEdits =','        const SCORE_SAVE_DEBOUNCE_MS')+between('        function updateScore(index','        function calculateLeaderboard('),context);
@@ -69,7 +69,7 @@ test('refreshing the date list preserves the independent setup and schedule sele
  const scheduleDay='2026-11-06',setupDay='2026-11-13',today='2026-11-09';
  const dates=[setupDay,today,scheduleDay];
  const input={value:''},calls=[];
- const context={
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},
   db:{from:()=>({select:()=>({order:async()=>({data:dates.map(match_date=>({match_date}))})})})},
   matchDayLoadSeq:0,currentDateKey:today,datePreference:kind=>({view:scheduleDay,setup:setupDay})[kind],
   todayDateKey:()=>today,updateDateSelectorsUI(){},loadDataForDate:async d=>{context.currentDateKey=d;context.matchDayLoadSeq++;calls.push(['view',d]);},
@@ -88,7 +88,7 @@ test('refreshing the date list preserves the independent setup and schedule sele
 test('a failed date switch cannot leave the previous day’s score controls on screen',async()=>{
  let finish;
  const rendered=[];
- const context={currentDateKey:'old',appData:{old:{schedule:[{homeScore:4}]}},document:{getElementById:()=>null},
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},currentDateKey:'old',appData:{old:{schedule:[{homeScore:4}]}},document:{getElementById:()=>null},
   db:{from:()=>({select:()=>({eq:()=>new Promise(resolve=>{finish=resolve;})})})},
   renderVisiblePage:date=>rendered.push([date,context.appData[date]]),console:{error(){}},alert(){}};
  vm.createContext(context);
@@ -101,21 +101,22 @@ test('a failed date switch cannot leave the previous day’s score controls on s
  assert.deepEqual(rendered,[['new',undefined]]);
 });
 test('rendering a date builds only the visible page and preserves unsaved setup settings',()=>{
- const calls=[];const context={activePage:'page-scores',appData:{a:{settings:{}}},setupPageSetup:()=>{},document:{getElementById:()=>({value:'a'})},loadSettingsFromData:()=>calls.push('settings'),canManage:()=>true,resetSettingsForm:()=>{},updateGenerateButtonForDate:()=>{},renderSchedulePage:()=>calls.push('schedule'),renderScoresPage:()=>calls.push('scores'),renderLeaderboardPage:()=>calls.push('leaderboard'),renderLineupPage:()=>calls.push('lineup')};
+ const calls=[];const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},activePage:'page-scores',appData:{a:{settings:{}}},setupPageSetup:()=>{},document:{getElementById:()=>({value:'a'})},loadSettingsFromData:()=>calls.push('settings'),canManage:()=>true,resetSettingsForm:()=>{},updateGenerateButtonForDate:()=>{},renderSchedulePage:()=>calls.push('schedule'),renderScoresPage:()=>calls.push('scores'),renderLeaderboardPage:()=>calls.push('leaderboard'),renderLineupPage:()=>calls.push('lineup')};
  vm.createContext(context);vm.runInContext(between('        function renderVisiblePage(', '        function updateTemplateSelector('),context);context.renderAllPagesForDate('a');assert.deepEqual(calls,['scores']);
  calls.length=0;context.activePage='page-schedule';context.renderVisiblePage('a');assert.deepEqual(calls,['schedule']);
 });
 test('a server response cannot replace a score draft created while the read was pending',async()=>{
- let resolve;const day={schedule:[{homeScore:5}]};const context={currentDateKey:'a',appData:{a:day},document:{getElementById:()=>({options:[]})},db:{from:()=>({select:()=>({eq:()=>new Promise(r=>resolve=r)})})},scoreWriter:{hasPending:()=>true},deferredScoreRefresh:new Set(),renderAllPagesForDate(){},updateGenerateButtonForDate(){},restoreScrollPosition(){},console,alert(){}};
+ let resolve;const day={schedule:[{homeScore:5}]};const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},currentDateKey:'a',appData:{a:day},document:{getElementById:()=>({options:[]})},db:{from:()=>({select:()=>({eq:()=>new Promise(r=>resolve=r)})})},scoreWriter:{hasPending:()=>true},deferredScoreRefresh:new Set(),renderAllPagesForDate(){},updateGenerateButtonForDate(){},restoreScrollPosition(){},console,alert(){}};
  vm.createContext(context);vm.runInContext(between('        let matchDayLoadSeq=0;','        function loadSettingsFromData('),context);const read=context.loadDataForDate('a',{syncSetupDate:false});resolve({data:[{schedule:[{homeScore:0}]}]});await read;assert.equal(context.appData.a,day);assert.equal(context.deferredScoreRefresh.has('a'),true);
 });
 test('a late profile response cannot restore the previous account after sign out',async()=>{
- let resolve;const context={currentUser:{id:'one'},userProfile:null,db:{from:()=>({select:()=>({eq:()=>({maybeSingle:()=>new Promise(r=>resolve=r)})})})},console,showToast(){},sanitizeDisplayName:x=>x};vm.createContext(context);vm.runInContext(between('        let profileLoadSequence = 0;','        async function refreshSuperadminFlag('),context);
+ let resolve;const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},currentUser:{id:'one'},userProfile:null,db:{from:()=>({select:()=>({eq:()=>({maybeSingle:()=>new Promise(r=>resolve=r)})})})},console,showToast(){},sanitizeDisplayName:x=>x};vm.createContext(context);vm.runInContext(between('        let profileLoadSequence = 0;','        async function refreshSuperadminFlag('),context);
  const old=context.loadUserProfile();context.currentUser=null;await context.loadUserProfile();resolve({data:{id:'one',role:'superadmin',status:'approved'}});await old;assert.equal(context.userProfile,null);
 });
 test('Auth callback returns before starting any database refresh',async()=>{
- let callback;const timers=[],reads=[];const context={db:{auth:{onAuthStateChange:fn=>callback=fn}},scoreWriter:{discard(){}},scoreEdits:new Map(),activeScoreRecoveries:new Set(),currentUser:null,userProfile:null,pendingPasswordRecovery:false,loginModal:{style:{}},refreshAuthUI(){},openResetPasswordModal(){},refreshUserAccess:async()=>reads.push('profile'),loadInitialData:async()=>reads.push('data'),showToast(){},setTimeout:fn=>timers.push(fn)};
- vm.createContext(context);vm.runInContext(between('            let authRefreshSequence = 0;','            listenToRealtimeChanges();'),context);assert.equal(callback('SIGNED_IN',{user:{id:'one'}}),undefined);assert.equal(reads.length,0);await timers[0]();assert.deepEqual(reads,['profile','data']);
+ let callback;const timers=[],reads=[];const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},db:{auth:{onAuthStateChange:fn=>callback=fn}},scoreWriter:{discard(){}},scoreEdits:new Map(),activeScoreRecoveries:new Set(),currentUser:null,userProfile:null,pendingPasswordRecovery:false,loginModal:{style:{}},refreshAuthUI(){},openResetPasswordModal(){},refreshUserAccess:async()=>reads.push('profile'),loadInitialData:async()=>reads.push('data'),showToast(){},setTimeout:fn=>timers.push(fn)};
+ Object.assign(context,{URLSearchParams,location:{search:''},initializeVenues:async()=>reads.push('venues')});
+ vm.createContext(context);vm.runInContext(between('            let authRefreshSequence = 0;','            listenToRealtimeChanges();'),context);assert.equal(callback('SIGNED_IN',{user:{id:'one'}}),undefined);assert.equal(reads.length,0);await timers[0]();assert.deepEqual(reads,['profile','venues','data']);
 });
 test('retired preview and legacy signup modals are absent',()=>{
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');for(const id of ['team-select-modal','share-image-modal'])assert.ok(!html.includes('id="'+id+'"'),id);
@@ -125,7 +126,7 @@ test('retired preview and legacy signup modals are absent',()=>{
 });
 test('parallel image shares reuse one loader and a failed load can be retried',async()=>{
  const scripts=[],timers=new Map();
- const context={window:{},document:{head:{appendChild:s=>scripts.push(s)},createElement:()=>({remove(){}})},
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},window:{},document:{head:{appendChild:s=>scripts.push(s)},createElement:()=>({remove(){}})},
   setTimeout:fn=>{const key=Symbol();timers.set(key,fn);return key},clearTimeout:key=>timers.delete(key)};
  vm.createContext(context);
  vm.runInContext(between('        let html2canvasFlight =','        async function handleExport('),context);
@@ -143,10 +144,10 @@ test('parallel image shares reuse one loader and a failed load can be retried',a
 });
 test('root image sharing cancels without download and releases fallback object URLs',async()=>{
  const code=between('        async function shareImageBlob(', '        async function shareElementToLine(');let created=0,revoked=0,clicked=0;const timers=[];
- const context={purgeCaptureStages(){},ensurePngBlob:async x=>x,isMobileShareDevice:()=>true,navigator:{canShare:()=>true,share:async()=>{throw {name:'AbortError'}}},window:{},File:class{},showToast(){},URL:{createObjectURL:()=>{created++;return 'blob:test'},revokeObjectURL:()=>revoked++},document:{createElement:()=>({click:()=>clicked++,remove(){}}),body:{appendChild(){}}},setTimeout:fn=>timers.push(fn)};
+ const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},purgeCaptureStages(){},ensurePngBlob:async x=>x,isMobileShareDevice:()=>true,navigator:{canShare:()=>true,share:async()=>{throw {name:'AbortError'}}},window:{},File:class{},showToast(){},URL:{createObjectURL:()=>{created++;return 'blob:test'},revokeObjectURL:()=>revoked++},document:{createElement:()=>({click:()=>clicked++,remove(){}}),body:{appendChild(){}}},setTimeout:fn=>timers.push(fn)};
  vm.createContext(context);vm.runInContext(code,context);assert.equal(await context.shareImageBlob({},'a.png'), 'aborted');assert.equal(created,0);assert.equal(clicked,0);
  context.isMobileShareDevice=()=>false;assert.equal(await context.shareImageBlob({},'a.png'),'download');assert.equal(clicked,1);timers[0]();assert.equal(revoked,1);
 });
 test('PNG conversion frees canvas and decoded image resources',async()=>{
- let closed=0;const canvas={width:1,height:1,getContext:()=>({drawImage(){}})};const context={createImageBitmap:async()=>({width:10,height:20,close:()=>closed++}),document:{createElement:()=>canvas},canvasToBlob:async()=>({type:'image/png'}),console};vm.createContext(context);vm.runInContext(between('        async function ensurePngBlob(', '        async function shareImageBlob('),context);await context.ensurePngBlob({type:'image/jpeg'});assert.equal(closed,1);assert.equal(canvas.width,0);assert.equal(canvas.height,0);
+ let closed=0;const canvas={width:1,height:1,getContext:()=>({drawImage(){}})};const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},createImageBitmap:async()=>({width:10,height:20,close:()=>closed++}),document:{createElement:()=>canvas},canvasToBlob:async()=>({type:'image/png'}),console};vm.createContext(context);vm.runInContext(between('        async function ensurePngBlob(', '        async function shareImageBlob('),context);await context.ensurePngBlob({type:'image/jpeg'});assert.equal(closed,1);assert.equal(canvas.width,0);assert.equal(canvas.height,0);
 });

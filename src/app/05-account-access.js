@@ -7,7 +7,7 @@
             document.getElementById('login-form').style.display = isLogin ? 'block' : 'none';
             document.getElementById('signup-form').style.display = isLogin ? 'none' : 'block';
             document.getElementById('forgot-password-wrap').style.display = isLogin ? 'block' : 'none';
-            document.getElementById('auth-modal-title').replaceChildren(globalThis.TK7Icons?.node(isLogin?'lock':'edit')||'', isLogin?' เข้าสู่ระบบ':' สมัครสมาชิกผู้ดูแล');
+            document.getElementById('auth-modal-title').replaceChildren(globalThis.TK7Icons?.node(isLogin?'lock':'edit')||'', isLogin?' เข้าสู่ระบบ':' สมัครสมาชิก');
         }
 
         let profileLoadSequence = 0;
@@ -55,6 +55,11 @@
         async function refreshUserAccess() {
             await loadUserProfile();
             await refreshSuperadminFlag();
+            if(venueReady){
+                try{await readVenues();currentVenue=venueCatalog.find(v=>v.id===currentVenue.id)||{...currentVenue,canManage:false,canConfigure:false};}
+                catch{currentVenue={...currentVenue,canManage:false,canConfigure:false};}
+                renderVenueControls();
+            }
             refreshAuthUI();
         }
 
@@ -64,13 +69,14 @@
             loginBtn.style.display = loggedIn ? 'none' : 'inline-block';
             logoutBtn.style.display = loggedIn ? 'inline-block' : 'none';
             userInfo.style.display = loggedIn ? 'inline-block' : 'none';
+            const accountButton=document.getElementById('my-account-btn');if(accountButton)accountButton.hidden=!loggedIn||canConfigureVenue();
             document.querySelector('.nav-btn[data-page="page-setup"]').style.display = manage ? 'flex' : 'none';
             document.getElementById('delete-day-btn').style.display = manage ? 'inline-flex' : 'none';
             document.getElementById('members-btn').style.display = isSuperAdmin() ? 'inline-block' : 'none';
             const pendingBanner = document.getElementById('pending-approval-banner');
-            if (loggedIn && userProfile && userProfile.status === 'pending') {
+            if (loggedIn && userProfile && userProfile.status === 'pending' && !manage) {
                 pendingBanner.style.display = 'block';
-                pendingBanner.textContent = 'บัญชีของคุณรอการอนุมัติจาก Superadmin — ยังไม่สามารถจัดการตารางได้';
+                pendingBanner.replaceChildren('เริ่มต้นที่ ',Object.assign(document.createElement('a'),{href:'account.html',textContent:'สนามของฉัน'}),' เพื่อส่งคำขอเปิดพื้นที่ หรือรอเจ้าของสนามเพิ่มสิทธิ์แอดมิน');
             } else if (loggedIn && userProfile && userProfile.status === 'rejected') {
                 pendingBanner.style.display = 'block';
                 pendingBanner.textContent = 'บัญชีของคุณถูกปฏิเสธ — ติดต่อ Superadmin หากต้องการใช้งาน';
@@ -81,7 +87,7 @@
             if (loggedIn && userProfile) {
                 const roleLabel = userProfile.role === 'superadmin'
                     ? 'Superadmin'
-                    : (userProfile.status === 'approved' ? 'Admin' : (userProfile.status === 'rejected' ? 'ถูกปฏิเสธ' : 'รออนุมัติ'));
+                    : (manage ? (canConfigureVenue()?'เจ้าของสนาม':'แอดมินสนาม') : (userProfile.status === 'rejected' ? 'ถูกปฏิเสธ' : 'สมาชิก'));
                 userInfo.textContent = `${userProfile.display_name || currentUser.email} (${roleLabel})`;
             } else if (loggedIn) {
                 userInfo.textContent = `${currentUser.email}`;
@@ -102,6 +108,8 @@
                 claimBtn.style.display = showClaim ? 'inline-block' : 'none';
             }
             if (currentDateKey) renderAllPagesForDate(currentDateKey);
+            const venueButton=document.getElementById('venue-manager-btn');if(venueButton)venueButton.hidden=!canConfigureVenue();
+            const defaultButton=document.getElementById('venue-save-defaults');if(defaultButton)defaultButton.hidden=!canConfigureVenue();
         }
 
         async function claimSuperadmin() {

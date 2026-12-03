@@ -81,6 +81,11 @@
                 openResetPasswordModal();
             }
             await refreshUserAccess();
+            await initializeVenues();
+            if(new URLSearchParams(location.search).get('account')==='1'){
+                if(currentUser){location.replace('account.html');return;}
+                setAuthModalTab('login');loginModal.style.display='block';
+            }
             await loadInitialData();
 
             // Return before querying the database: Auth holds a session lock here.
@@ -96,13 +101,15 @@
                 const prevId = currentUser?.id || null;
                 currentUser = session ? session.user : null;
                 const nextId = currentUser?.id || null;
-                if (prevId !== nextId) { scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();userProfile = null; refreshAuthUI(); }
+                if (prevId !== nextId) { scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();userProfile = null;currentVenue={...currentVenue,canManage:false,canConfigure:false};refreshAuthUI(); }
                 setTimeout(async () => {
                     if (sequence !== authRefreshSequence) return;
                     try {
                         if (prevId !== nextId) {
                             if (currentUser && !pendingPasswordRecovery) loginModal.style.display = 'none';
                             await refreshUserAccess();
+                            if(currentUser&&new URLSearchParams(location.search).get('account')==='1'){location.replace('account.html');return;}
+                            if(sequence===authRefreshSequence)await initializeVenues();
                             if (sequence === authRefreshSequence) await loadInitialData();
                         } else if (currentUser) {
                             await refreshUserAccess();

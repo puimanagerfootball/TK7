@@ -2,6 +2,8 @@
 .env.*
 !.env.example
 node_modules/
+supabase/.temp/
+test-results.tmp
 *.log
 *.pem
 *.key

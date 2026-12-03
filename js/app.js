@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.1.2) */
+/* TK7 app logic (Ver 7.2.0) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -20,7 +20,8 @@
         let currentUser = null, userProfile = null, hasSuperadmin = false, pendingPasswordRecovery = false;
 
         // implicit = คลิกลิงก์รีเซ็ตรหัสจากอีเมลแล้วตั้งรหัสได้แม้คนละเครื่อง/เบราว์เซอร์
-        const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        let currentVenue={...window.TK7Venue.legacy},venueEpoch=0,venueReady=false,fixtureChanges=0;
+        const baseDb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
             auth: {
                 persistSession: true,
                 autoRefreshToken: true,
@@ -28,6 +29,9 @@
                 flowType: 'implicit'
             }
         });
+        const db=window.TK7Venue.scopedDb(baseDb,()=>currentVenue.id);
+        window.TK7GetVenue=()=>currentVenue;
+        window.TK7GetShareScope=()=>({user:currentUser?.id||null,venue:currentVenue.id});
 
 // Source: src/app/02-auth-redirect.js
 // --- SECTION: AUTH ---
@@ -108,7 +112,7 @@
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
         function datePreference(kind, date) {
-            const key = 'tk7.match-date.' + kind;
+            const key = 'tk7.match-date.' + kind + (currentVenue.id==='tk7'?'':'.'+currentVenue.id);
             try {
                 if (date !== undefined) sessionStorage.setItem(key, date);
                 const saved = sessionStorage.getItem(key);
@@ -123,12 +127,14 @@
         let dbTemplates = [];
 
         function canManage() {
+            if(!venueReady)return false;
             if (pendingPasswordRecovery) return false;
-            return !!(currentUser && userProfile && userProfile.id === currentUser.id && userProfile.status === 'approved' && (userProfile.role === 'admin' || userProfile.role === 'superadmin'));
+            return !!(currentUser && userProfile && userProfile.id === currentUser.id && userProfile.status !== 'rejected' && currentVenue.canManage);
         }
         function isSuperAdmin() {
-            return !!(canManage() && userProfile.role === 'superadmin');
+            return !!(currentUser && userProfile?.id === currentUser.id && userProfile.status === 'approved' && userProfile.role === 'superadmin');
         }
+        function canConfigureVenue(){return !!(!pendingPasswordRecovery&&currentUser&&userProfile?.id===currentUser.id&&userProfile.status!=='rejected'&&(isSuperAdmin()||currentVenue.canConfigure));}
         function escapeHtml(value) {
             return String(value ?? '')
                 .replace(/&/g, '&amp;')
@@ -377,6 +383,11 @@
                 openResetPasswordModal();
             }
             await refreshUserAccess();
+            await initializeVenues();
+            if(new URLSearchParams(location.search).get('account')==='1'){
+                if(currentUser){location.replace('account.html');return;}
+                setAuthModalTab('login');loginModal.style.display='block';
+            }
             await loadInitialData();
 
             // Return before querying the database: Auth holds a session lock here.
@@ -392,13 +403,15 @@
                 const prevId = currentUser?.id || null;
                 currentUser = session ? session.user : null;
                 const nextId = currentUser?.id || null;
-                if (prevId !== nextId) { scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();userProfile = null; refreshAuthUI(); }
+                if (prevId !== nextId) { scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();userProfile = null;currentVenue={...currentVenue,canManage:false,canConfigure:false};refreshAuthUI(); }
                 setTimeout(async () => {
                     if (sequence !== authRefreshSequence) return;
                     try {
                         if (prevId !== nextId) {
                             if (currentUser && !pendingPasswordRecovery) loginModal.style.display = 'none';
                             await refreshUserAccess();
+                            if(currentUser&&new URLSearchParams(location.search).get('account')==='1'){location.replace('account.html');return;}
+                            if(sequence===authRefreshSequence)await initializeVenues();
                             if (sequence === authRefreshSequence) await loadInitialData();
                         } else if (currentUser) {
                             await refreshUserAccess();
@@ -427,7 +440,7 @@
             document.getElementById('login-form').style.display = isLogin ? 'block' : 'none';
             document.getElementById('signup-form').style.display = isLogin ? 'none' : 'block';
             document.getElementById('forgot-password-wrap').style.display = isLogin ? 'block' : 'none';
-            document.getElementById('auth-modal-title').replaceChildren(globalThis.TK7Icons?.node(isLogin?'lock':'edit')||'', isLogin?' เข้าสู่ระบบ':' สมัครสมาชิกผู้ดูแล');
+            document.getElementById('auth-modal-title').replaceChildren(globalThis.TK7Icons?.node(isLogin?'lock':'edit')||'', isLogin?' เข้าสู่ระบบ':' สมัครสมาชิก');
         }
 
         let profileLoadSequence = 0;
@@ -475,6 +488,11 @@
         async function refreshUserAccess() {
             await loadUserProfile();
             await refreshSuperadminFlag();
+            if(venueReady){
+                try{await readVenues();currentVenue=venueCatalog.find(v=>v.id===currentVenue.id)||{...currentVenue,canManage:false,canConfigure:false};}
+                catch{currentVenue={...currentVenue,canManage:false,canConfigure:false};}
+                renderVenueControls();
+            }
             refreshAuthUI();
         }
 
@@ -484,13 +502,14 @@
             loginBtn.style.display = loggedIn ? 'none' : 'inline-block';
             logoutBtn.style.display = loggedIn ? 'inline-block' : 'none';
             userInfo.style.display = loggedIn ? 'inline-block' : 'none';
+            const accountButton=document.getElementById('my-account-btn');if(accountButton)accountButton.hidden=!loggedIn||canConfigureVenue();
             document.querySelector('.nav-btn[data-page="page-setup"]').style.display = manage ? 'flex' : 'none';
             document.getElementById('delete-day-btn').style.display = manage ? 'inline-flex' : 'none';
             document.getElementById('members-btn').style.display = isSuperAdmin() ? 'inline-block' : 'none';
             const pendingBanner = document.getElementById('pending-approval-banner');
-            if (loggedIn && userProfile && userProfile.status === 'pending') {
+            if (loggedIn && userProfile && userProfile.status === 'pending' && !manage) {
                 pendingBanner.style.display = 'block';
-                pendingBanner.textContent = 'บัญชีของคุณรอการอนุมัติจาก Superadmin — ยังไม่สามารถจัดการตารางได้';
+                pendingBanner.replaceChildren('เริ่มต้นที่ ',Object.assign(document.createElement('a'),{href:'account.html',textContent:'สนามของฉัน'}),' เพื่อส่งคำขอเปิดพื้นที่ หรือรอเจ้าของสนามเพิ่มสิทธิ์แอดมิน');
             } else if (loggedIn && userProfile && userProfile.status === 'rejected') {
                 pendingBanner.style.display = 'block';
                 pendingBanner.textContent = 'บัญชีของคุณถูกปฏิเสธ — ติดต่อ Superadmin หากต้องการใช้งาน';
@@ -501,7 +520,7 @@
             if (loggedIn && userProfile) {
                 const roleLabel = userProfile.role === 'superadmin'
                     ? 'Superadmin'
-                    : (userProfile.status === 'approved' ? 'Admin' : (userProfile.status === 'rejected' ? 'ถูกปฏิเสธ' : 'รออนุมัติ'));
+                    : (manage ? (canConfigureVenue()?'เจ้าของสนาม':'แอดมินสนาม') : (userProfile.status === 'rejected' ? 'ถูกปฏิเสธ' : 'สมาชิก'));
                 userInfo.textContent = `${userProfile.display_name || currentUser.email} (${roleLabel})`;
             } else if (loggedIn) {
                 userInfo.textContent = `${currentUser.email}`;
@@ -522,6 +541,8 @@
                 claimBtn.style.display = showClaim ? 'inline-block' : 'none';
             }
             if (currentDateKey) renderAllPagesForDate(currentDateKey);
+            const venueButton=document.getElementById('venue-manager-btn');if(venueButton)venueButton.hidden=!canConfigureVenue();
+            const defaultButton=document.getElementById('venue-save-defaults');if(defaultButton)defaultButton.hidden=!canConfigureVenue();
         }
 
         async function claimSuperadmin() {
@@ -556,11 +577,13 @@
 
         const setupDayFlights = new Map();
         async function ensureDateLoaded(date) {
+            const epoch=venueEpoch;
             if (!date) return null;
             if (Object.prototype.hasOwnProperty.call(appData, date)) return appData[date];
             if (setupDayFlights.has(date)) return setupDayFlights.get(date);
             const flight = (async () => {
                 const { data, error } = await db.from('match_days').select('*').eq('match_date', date).maybeSingle();
+                if(epoch!==venueEpoch)return null;
                 // A foreground refresh or score edit may have supplied a newer day while this read was pending.
                 if (Object.prototype.hasOwnProperty.call(appData, date)) return appData[date];
                 if (error) {
@@ -576,6 +599,7 @@
         }
 
         async function prepareSetupFormForDate(date) {
+            const epoch=venueEpoch;
             if (!date) return;
             const matchDateInput = document.getElementById('match-date');
             if (matchDateInput) matchDateInput.value = date;
@@ -585,7 +609,7 @@
                 if (matchDateInput?.value === date) showToast(error.message);
                 return;
             }
-            if (matchDateInput && matchDateInput.value !== date) return;
+            if (epoch!==venueEpoch || (matchDateInput && matchDateInput.value !== date)) return;
             updateGenerateButtonForDate(date);
             if (!canManage()) return;
             const dayData = appData[date];
@@ -656,13 +680,13 @@
             });
             if (error) { alert(formatAuthError(error, 'สมัครไม่สำเร็จ')); return; }
             if (data.user && !data.session) {
-                alert('สมัครสำเร็จ! กรุณายืนยันอีเมลก่อน แล้วค่อยเข้าสู่ระบบ (รอ Superadmin อนุมัติหลังล็อกอิน)\n\nหากไม่ได้รับอีเมล ให้ตรวจโฟลเดอร์สแปมหรือติดต่อผู้ดูแล');
+                alert('สมัครสำเร็จ! กรุณายืนยันอีเมลก่อน แล้วเข้าสู่ระบบเพื่อเปิด “สนามของฉัน”\n\nหากไม่ได้รับอีเมล ให้ตรวจโฟลเดอร์สแปมหรือติดต่อผู้ดูแล');
                 setAuthModalTab('login');
                 document.getElementById('login-email').value = email;
                 document.getElementById('signup-form').reset();
                 return;
             }
-            showToast('สมัครสำเร็จ — รอ Superadmin อนุมัติ');
+            showToast('สมัครสำเร็จ — เปิดสนามของฉันเพื่อเริ่มใช้งาน');
             loginModal.style.display = 'none';
             document.getElementById('signup-form').reset();
         }
@@ -759,6 +783,8 @@
             saveScrollPosition();
             shouldRestoreScroll = true;
             if (!canManage()) return false;
+            fixtureChanges++;
+            try {
             const date = currentDateKey;
             const originalSchedule = JSON.stringify(appData[date]?.schedule);
             if (!await flushScoreSave(date)) return false;
@@ -778,6 +804,7 @@
             if (currentDateKey === date) renderVisiblePage(date);
             if (toastMessage) showToast(toastMessage);
             return true;
+            } finally {fixtureChanges--;}
         }
         function renderWithMorph(container, newHtml) { morphdom(container, `<div>${newHtml}</div>`, { childrenOnly: true }); }
 
@@ -1040,13 +1067,14 @@
             const settings = { ...dayData.settings, activeTeams: finalOrder };
             const finalSchedule = buildScheduleFromTeamOrder(finalOrder, settings.templateId);
             const existing = {updated_at:dayData.updated_at};
+            fixtureChanges++;
             try {
                 if (!await flushScoreSave(date)) return;
                 await window.TK7ScoreWriter.replaceFixture(db, {date,settings,schedule:finalSchedule,existing});
             } catch (error) {
                 alert('เกิดข้อผิดพลาด: ' + error.message);
                 return;
-            }
+            } finally {fixtureChanges--;}
             scheduleOpenerDraft = null;
             showToast('อัปเดตตารางแข่งขันแล้ว');
             if (date === currentDateKey) await loadDataForDate(date, { syncSetupDate: false });
@@ -1235,7 +1263,7 @@
         }
 
         function lineupDraftKey(teamSlug = lineupTeamSlug) {
-            return teamSlug;
+            return currentVenue.id+'|'+teamSlug;
         }
 
         function rememberLineupDraft() {
@@ -1374,7 +1402,8 @@
                 pitch.appendChild(el);
             });
             applyLineupPieceStyles(pitch, lineupTeamSlug);
-            window.TK7Tactics?.mount(pitch, lineupTeamSlug + ':' + lineupFormationId, {
+            window.TK7Tactics?.mount(pitch, currentVenue.id+':'+lineupTeamSlug + ':' + lineupFormationId, {
+                venue:{...currentVenue},
                 teamName: TEAMS.find(team => team.slug === lineupTeamSlug)?.name || lineupTeamSlug,
                 formation: formation.name
             });
@@ -1469,6 +1498,7 @@
             const pitchWrap = document.createElement('div');
             pitchWrap.className = 'pitch-wrap';
             const pitchClone = pitch.cloneNode(true);
+            const venueLabel=document.createElement('p');venueLabel.textContent=currentVenue.name+' · '+currentVenue.mapUrl;surface.append(venueLabel);
             pitchClone.id = 'lineup-pitch-export';
             pitchClone.querySelectorAll('.lineup-routes').forEach(route=>route.remove());
             pitchClone.querySelectorAll('.pitch-slot').forEach(el => el.classList.remove('active'));
@@ -1654,8 +1684,10 @@
         
         let creatingSchedule = false;
         async function generateAndSaveSchedule() {
+            const venueAtStart=venueEpoch;
             if (!canManage()) return alert('ต้องเป็นผู้ดูแลที่อนุมัติแล้วเท่านั้น');
             if (setupTemplatesFlight) await setupTemplatesFlight;
+            if(venueAtStart!==venueEpoch)return;
             if (creatingSchedule || openerDrawing) return;
             const input = document.getElementById('match-date');
             const date = input.value;
@@ -1898,6 +1930,9 @@
             if (elementId === 'schedule-container') title = 'ตารางการแข่งขัน'; else if (elementId === 'scores-container') title = 'ผลการแข่งขัน'; else if (elementId === 'leaderboard-container') title = 'ตารางคะแนน';
             const formattedDate = new Date(currentDateKey + 'T00:00:00').toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
             headerDiv.innerHTML = `<h1>${globalThis.TK7Icons?.html('ball')||''} ${title}</h1><h2>วันที่ ${formattedDate}</h2>`;
+            const venueLabel=document.createElement('p');venueLabel.textContent=currentVenue.name;
+            const mapLabel=document.createElement('p');mapLabel.className='export-venue-map';mapLabel.textContent=currentVenue.mapUrl;
+            headerDiv.append(venueLabel,mapLabel);
             exportWrapper.appendChild(headerDiv);
             const contentClone = element.cloneNode(true);
             contentClone.querySelectorAll('.match-actions, .action-btn, #add-match-btn, .interactive-controls').forEach(el => el.remove());
@@ -1973,6 +2008,8 @@
             db.channel('match_days_changes', { config: { broadcast: { self: false } } })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'match_days' }, async (payload) => {
                     const changedDate = payload.new?.match_date || payload.old?.match_date;
+                    const changedVenue=payload.new?.venue_id||payload.old?.venue_id||'tk7';
+                    if(changedVenue!==currentVenue.id)return;
                     if (!changedDate) return;
                     if (scoreWriter.hasPending(changedDate) || scoreWriter.isSaving(changedDate)) {
                         deferredScoreRefresh.add(changedDate);
@@ -2006,6 +2043,7 @@
         
         let matchDayLoadSeq=0;
         async function loadDataForDate(date, options = {}) {
+            const venueAtStart=venueEpoch;
             const requestSeq=++matchDayLoadSeq;
             const { syncSetupDate = true } = options;
             const dateChanged = currentDateKey !== date;
@@ -2022,7 +2060,7 @@
             if (dateChanged) renderVisiblePage(date);
             
             const { data: results, error } = await db.from('match_days').select('*').eq('match_date', date);
-            if (requestSeq!==matchDayLoadSeq||currentDateKey!==date) return;
+            if (venueAtStart!==venueEpoch||requestSeq!==matchDayLoadSeq||currentDateKey!==date) return;
             if (typeof scoreWriter !== 'undefined' && scoreWriter.hasPending(date)) {
                 deferredScoreRefresh.add(date);
                 renderAllPagesForDate(date);
@@ -2065,14 +2103,16 @@
 
         function resetSettingsForm() {
             if (!canManage()) return;
-            document.getElementById('time-per-match').value = 8;
-            document.getElementById('start-time').value = '20:00';
+            document.getElementById('time-per-match').value = currentVenue.defaultMinutes;
+            document.getElementById('start-time').value = currentVenue.defaultStartTime;
             document.querySelectorAll('.team-switch').forEach((sw, index) => {
-                sw.checked = index < 5;
+                sw.checked = currentVenue.defaultTeams.includes(sw.dataset.teamSlug);
             });
+            document.getElementById('template-selector').value='';
             refreshOpenerDropdowns();
             updateAdvancedOptions();
-            document.getElementById('template-selector').selectedIndex = 0;
+            const selector=document.getElementById('template-selector');
+            if([...selector.options].some(o=>o.value===currentVenue.defaultTemplateId))selector.value=currentVenue.defaultTemplateId;
             renderSchedulePreview(false);
         }
 
@@ -2145,11 +2185,11 @@
 // Source: src/app/14-score-recovery.js
 // Recovery belongs to the signed-in administrator and never writes to the server.
         const scoreRecoveryStore = (() => {
-            try {return window.TK7ScoreRecovery.create(localStorage);} catch {return window.TK7ScoreRecovery.create(null);}
+            try {return window.TK7ScoreRecovery.create(localStorage,Date.now,()=>currentVenue.id);} catch {return window.TK7ScoreRecovery.create(null,Date.now,()=>currentVenue.id);}
         })();
         const activeScoreRecoveries = new Set();
         let recoveryStorageWarning = false;
-        const recoveryKey = date => (currentUser?.id||'')+'|'+date;
+        const recoveryKey = date => (currentUser?.id||'')+'|'+currentVenue.id+'|'+date;
         function recoveryForDate(date) {
             if (!canManage()||!currentUser?.id||activeScoreRecoveries.has(recoveryKey(date))) return null;
             return scoreRecoveryStore.read(currentUser.id,date);
@@ -2177,15 +2217,16 @@
             bar.hidden=!record;
             if(!record)return false;
             const owner=currentUser.id;
+            const venue=currentVenue.id;
             bar.querySelector('[data-recovery-message]').textContent='พบคะแนนที่ยังไม่บันทึกในเครื่องนี้ · '+date;
             const detail=bar.querySelector('[data-recovery-detail]');detail.textContent='';
             const restore=bar.querySelector('[data-recovery-restore]');restore.disabled=false;
             restore.onclick=async()=>{
-                if(owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
+                if(venue!==currentVenue.id||owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
                 const user=owner;restore.disabled=true;
                 try {
                     const {data:day,error}=await db.from('match_days').select('*').eq('match_date',date).maybeSingle();
-                    if(user!==currentUser?.id||date!==currentDateKey||!canManage())return;
+                    if(venue!==currentVenue.id||user!==currentUser?.id||date!==currentDateKey||!canManage())return;
                     if(error)throw error;
                     const result=scoreRecoveryStore.plan(record,day?.schedule);
                     if(result.conflicts.length) {
@@ -2203,7 +2244,7 @@
                 finally {restore.disabled=false;}
             };
             bar.querySelector('[data-recovery-discard]').onclick=()=>{
-                if(owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
+                if(venue!==currentVenue.id||owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
                 if(!confirm('ลบคะแนนสำรองวันที่ '+date+' ในเครื่องนี้?'))return;
                 scoreRecoveryStore.remove(currentUser.id,date);
                 activeScoreRecoveries.add(recoveryKey(date));
@@ -2431,18 +2472,23 @@
         let setupTemplatesLoaded = false, setupTemplatesFlight = null;
         function loadSetupTemplates() {
             if (setupTemplatesLoaded || setupTemplatesFlight) return setupTemplatesFlight;
-            setupTemplatesFlight = fetchTemplates().then(loaded => {
+            const epoch=venueEpoch;
+            const flight = fetchTemplates().then(loaded => {
+                if(epoch!==venueEpoch)return;
                 setupTemplatesLoaded = loaded;
                 if (loaded && activePage === 'page-setup') {
                     updateTemplateSelector();
                     renderSchedulePreview(true);
                 }
-            }).finally(() => { setupTemplatesFlight = null; });
+            }).finally(() => { if(setupTemplatesFlight===flight)setupTemplatesFlight = null; });
+            setupTemplatesFlight=flight;
             return setupTemplatesFlight;
         }
 
         async function fetchTemplates() {
+            const epoch=venueEpoch,user=currentUser?.id||null;
             const { data, error } = await db.from('match_templates').select('*').order('created_at', { ascending: true });
+            if(epoch!==venueEpoch||user!==(currentUser?.id||null))return false;
             if (!error) dbTemplates = data;
             return !error;
         }
@@ -2484,6 +2530,7 @@
         }
 
         async function saveTemplate() {
+            if(!canManage()||fixtureChanges)return;
             const name = document.getElementById('new-template-name').value;
             const teamCount = parseInt(document.getElementById('current-team-count-label').textContent);
             const rows = document.querySelectorAll('.match-input-row');
@@ -2494,13 +2541,17 @@
             });
             if(!name || data.length === 0) return alert('กรุณากรอกข้อมูลให้ครบ');
 
+            fixtureChanges++;
+            try{
             const { error } = await db.from('match_templates').insert([{ name, team_count: teamCount, data }]);
+            if(error)throw error;
             if(!error) { 
                 alert('บันทึกสำเร็จ!'); 
                 await fetchTemplates(); 
                 openTemplateManager(); 
                 updateTemplateSelector();
             }
+            }catch(error){showToast('บันทึกรูปแบบตารางไม่สำเร็จ: '+error.message);}finally{fixtureChanges--;}
         }
 
         function renderTemplateList(teamCount) {
@@ -2553,7 +2604,9 @@
 
             listArea.querySelectorAll('.delete-template-btn').forEach(btn => {
                 btn.onclick = async () => {
-                    if (confirm('คุณแน่ใจหรือไม่ว่าต้องการลบ Template นี้?')) {
+                    if (canManage()&&!fixtureChanges&&confirm('คุณแน่ใจหรือไม่ว่าต้องการลบ Template นี้?')) {
+                        fixtureChanges++;
+                        try{
                         const { error } = await db.from('match_templates').delete().eq('id', btn.dataset.id);
                         if (!error) {
                             showToast('ลบสำเร็จ');
@@ -2561,6 +2614,8 @@
                             renderTemplateList(teamCount);
                             updateTemplateSelector();
                         }
+                        if(error)throw error;
+                        }catch(error){showToast('ลบรูปแบบตารางไม่สำเร็จ: '+error.message);}finally{fixtureChanges--;}
                     }
                 };
             });
@@ -2691,6 +2746,96 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
     }
 };
 
+// Source: src/app/18-venues.js
+// Venue changes are navigation boundaries: never reuse another venue's cache or drafts.
+        let venueCatalog=[],changingVenue=false;
+        async function readVenues() {
+            const user=currentUser?.id||null;
+            const {data,error}=await baseDb.rpc('tk7_venue_catalog',{p_venue:window.TK7Venue.requested(location.search)});
+            if(user!==(currentUser?.id||null))throw Error('บัญชีเปลี่ยนระหว่างโหลดสนาม กรุณาลองอีกครั้ง');
+            if(error)throw error;
+            const rows=(data||[]).map(window.TK7Venue.normalize);
+            if(!rows.length)throw Error('ไม่พบสนามที่ใช้งานได้');
+            venueCatalog=rows;return rows;
+        }
+        function renderVenueControls() {
+            const root=document.getElementById('venue-controls');if(!root)return;
+            root.hidden=false;
+            const picker=document.getElementById('venue-select');picker.replaceChildren();
+            const choices=venueCatalog.filter(v=>v.isVisible||v.id===currentVenue.id||isSuperAdmin());
+            for(const venue of choices){const option=document.createElement('option');option.value=venue.id;option.textContent=venue.name;picker.append(option);}
+            picker.value=currentVenue.id;picker.hidden=choices.length<=1;picker.disabled=changingVenue;
+            const label=document.getElementById('venue-name');label.textContent=currentVenue.name;label.hidden=choices.length>1;
+            const map=document.getElementById('venue-map');map.href=currentVenue.mapUrl;
+            document.getElementById('venue-manager-btn').hidden=!canConfigureVenue();
+            document.getElementById('venue-save-defaults').hidden=!canConfigureVenue();
+        }
+        async function initializeVenues() {
+            await readVenues();
+            const requested=window.TK7Venue.requested(location.search)??(new URLSearchParams(location.search).has('date')?'tk7':null);
+            const selected=requested?venueCatalog.find(v=>v.id===requested):(venueCatalog.find(v=>v.canManage&&v.isPrimary)||venueCatalog.find(v=>v.canManage)||venueCatalog.find(v=>v.isPrimary)||venueCatalog[0]);
+            if(!selected)throw Error('ไม่พบสนามในลิงก์ กรุณาตรวจลิงก์อีกครั้ง');
+            document.dispatchEvent(new CustomEvent('tk7:venue-changing'));
+            currentVenue=selected;venueEpoch++;venueReady=true;
+            setupTemplatesLoaded=false;setupTemplatesFlight=null;dbTemplates=[];
+            setupDayFlights.clear();appData={};
+            document.getElementById('start-time').value=currentVenue.defaultStartTime;
+            document.getElementById('time-per-match').value=currentVenue.defaultMinutes;
+            document.getElementById('venue-select').onchange=event=>changeVenue(event.target.value);
+            document.getElementById('venue-manager-btn').onclick=openVenueManager;
+            document.getElementById('venue-save-defaults').onclick=saveVenueDefaults;
+            renderVenueControls();refreshAuthUI();
+            resetSettingsForm();
+            document.dispatchEvent(new CustomEvent('tk7:venue-changed'));
+        }
+        async function changeVenue(id) {
+            if(changingVenue||id===currentVenue.id)return renderVenueControls();
+            const next=venueCatalog.find(v=>v.id===id);if(!next)return;
+            if(creatingSchedule||deletingDay||fixtureChanges||openerDrawing||window.TK7Admin?.isBusy?.()){
+                showToast('กำลังบันทึกข้อมูล กรุณารอก่อนเปลี่ยนสนาม');return renderVenueControls();
+            }
+            changingVenue=true;renderVenueControls();
+            try {
+                const saved=await flushScoreSave();
+                if((!saved||scoreEdits.size)&&!confirm('ยังมีคะแนนที่ไม่บันทึก ระบบเก็บคะแนนร่างไว้ในเครื่องแล้ว ต้องการเปลี่ยนสนามหรือไม่?'))return;
+                rememberLineupDraft();window.TK7Tactics?.stop();
+                window.TK7LineupMedia?.forget();
+                document.dispatchEvent(new CustomEvent('tk7:venue-changing'));
+                scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();deferredScoreRefresh.clear();
+                currentVenue=next;venueEpoch++;matchDayLoadSeq++;initialDataLoadSeq++;
+                setupTemplatesLoaded=false;setupTemplatesFlight=null;dbTemplates=[];
+                appData={};setupDayFlights.clear();scheduleOpenerDraft=null;setupDateChosen=false;
+                currentDateKey=todayDateKey();showScoreSaveStatus('');
+                const url=new URL(location.href);url.searchParams.set('venue',id);url.searchParams.delete('date');history.replaceState(null,'',url);
+                document.getElementById('match-date').value='';
+                resetSettingsForm();
+                document.getElementById('start-time').value=next.defaultStartTime;
+                document.getElementById('time-per-match').value=next.defaultMinutes;
+                renderVisiblePage(currentDateKey);renderVenueControls();
+                document.dispatchEvent(new CustomEvent('tk7:venue-changed'));
+                await loadInitialData();
+            }catch(error){showToast('เปลี่ยนสนามไม่สำเร็จ: '+error.message);}
+            finally{changingVenue=false;renderVenueControls();}
+        }
+        async function saveVenueDefaults() {
+            if(!canConfigureVenue())return;
+            const owner=currentUser.id,id=currentVenue.id;
+            if(!canConfigureVenue()||owner!==currentUser?.id||id!==currentVenue.id)return;
+            const teams=[...document.querySelectorAll('.team-switch:checked')].map(sw=>sw.dataset.teamSlug);
+            const minutes=Number(document.getElementById('time-per-match').value),time=document.getElementById('start-time').value;
+            const template=document.getElementById('template-selector').value||null;
+            if(teams.length<2||teams.length>10||!Number.isInteger(minutes)||minutes<1||minutes>60||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return showToast('ตรวจจำนวนทีม เวลาเริ่ม และนาทีต่อแมตช์ก่อนบันทึก');
+            const button=document.getElementById('venue-save-defaults');button.disabled=true;fixtureChanges++;
+            try{
+                const {error}=await baseDb.rpc('tk7_save_owned_venue',{p_org:currentVenue.organizationId,p_id:id,p_name:currentVenue.name,p_map_url:currentVenue.mapUrl,p_start_time:time,p_minutes:minutes,p_visible:currentVenue.isVisible,p_primary:currentVenue.isPrimary,p_teams:teams,p_template:template,p_version:currentVenue.updatedAt});
+                if(error)throw error;
+                await readVenues();
+                if(owner===currentUser?.id&&id===currentVenue.id){currentVenue=venueCatalog.find(v=>v.id===id);renderVenueControls();showToast('บันทึกค่าเริ่มต้นของ '+currentVenue.name+' แล้ว ใช้กับวันแข่งใหม่');}
+            }catch(error){if(error.message==='Venue changed; refresh first'){await readVenues().catch(()=>{});if(owner===currentUser?.id&&id===currentVenue.id){currentVenue=venueCatalog.find(v=>v.id===id)||currentVenue;showToast('มีผู้เปลี่ยนค่าประจำสนามแล้ว กรุณาตรวจค่าและกดบันทึกอีกครั้ง');}}else showToast('บันทึกค่าเริ่มต้นไม่สำเร็จ: '+error.message);}
+            finally{fixtureChanges--;button.disabled=false;}
+        }
+        function openVenueManager() { if(canConfigureVenue())location.href='account.html'; }
+
 // Source: src/app/17-boot.js
 // --- SECTION: BOOT ---
         window.TK7UploadTactics = (video,poster) => window.TK7LineupMedia.upload({
@@ -2705,5 +2850,5 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
                 input.dispatchEvent(new CustomEvent('change',{bubbles:true,detail:{registrationDefault:true}}));
             }
         });
-        initializeApp();
+        initializeApp().catch(error=>showToast('เริ่มระบบไม่สำเร็จ: '+error.message));
     });

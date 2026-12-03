@@ -27,7 +27,7 @@ globalThis.TK7LineupVideo = (() => {
         context.font = '700 28px Kanit, sans-serif';
         context.fillText('TK7 · ' + (plan.teamName || 'แผนการวิ่ง'), width / 2, 48);
         context.font = '20px Kanit, sans-serif';
-        context.fillText('แผน ' + (plan.formation || ''), width / 2, 86);
+        context.fillText((plan.venue?plan.venue.name+' · ':'')+'แผน ' + (plan.formation || ''), width / 2, 86,648);
         for (let stripe = 0; stripe < 8; stripe++) {
             context.fillStyle = stripe % 2 ? '#2d774b' : '#348653';
             context.fillRect(left, top + stripe * fieldHeight / 8, fieldWidth, fieldHeight / 8);
@@ -69,7 +69,7 @@ globalThis.TK7LineupVideo = (() => {
         }
         context.font = '18px Kanit, sans-serif';
         context.fillStyle = '#e3f3e8';
-        context.fillText('ทิศทางการวิ่ง · TK7 Football', width / 2, 995);
+        context.fillText(plan.venue?.mapUrl||'ทิศทางการวิ่ง · TK7 Football', width / 2, 995,648);
     }
 
     function record(canvas, plan, signal, status) {
@@ -261,10 +261,12 @@ globalThis.TK7LineupVideo = (() => {
         globalThis.TK7Tactics?.stop();
         open(globalThis.TK7Tactics?.snapshot());
     });
+    let resumedUrl=null;
     const resume = () => {
         const pending = globalThis.TK7LineupMedia?.pending();
-        if (pending) open(null, pending);
+        if (pending&&pending.originalContentUrl!==resumedUrl){resumedUrl=pending.originalContentUrl;open(null,pending);}
     };
+    document.addEventListener('tk7:venue-changed',resume,{once:true});
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resume, { once: true });
     else resume();
     return { positionAt };

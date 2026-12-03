@@ -110,7 +110,7 @@ globalThis.TK7RosterImportUI={create({el,getSession,refresh,rpc,canManage,setBus
   };
   const actions=el('div',{class:'tk7l-import-actions'},review,apply);
   modal.replaceChildren(el('section',{class:'tk7l-sheet tk7l-import-sheet'},
-   el('div',{class:'tk7l-sheet-head'},el('div',{},el('strong',{text:'นำเข้าจาก LINE'}),el('small',{class:'tk7l-import-date',text:'วันแข่ง '+displayDate})),closeButton),
+   el('div',{class:'tk7l-sheet-head'},el('div',{},el('strong',{text:'นำเข้าจาก LINE'}),el('small',{class:'tk7l-import-date',text:(chosen.venue?.name?chosen.venue.name+' · ':'')+'วันแข่ง '+displayDate})),closeButton),
    el('div',{class:'tk7l-sheet-body tk7l-import-body'},
     el('label',{class:'tk7l-import-source'},el('strong',{text:'ข้อความรายชื่อจาก LINE'}),input),
     notice,suggestions,output,dateConfirm),

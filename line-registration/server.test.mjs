@@ -10,7 +10,7 @@ const env={TK7_APP_ORIGIN:'https://example.test',LINE_LOGIN_CHANNEL_ID:'20122788
 const sid=crypto.randomUUID(),entry=crypto.randomUUID();
 const req=(body,path='',origin=env.TK7_APP_ORIGIN)=>new Request('https://edge.test/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
 const ok=data=>new Response(JSON.stringify(data));
-function harness({identity={sub:'Uverified',name:'Pui'},verifyStatus=200,replayed=false,settings=[{group_id:'legacy-dataset',environment:'production'}],missingSession=false,dbError=false,profile={userId:"Uabc123",displayName:"Pui Profile"},profileStatus=200,scheduleDay=null,readGate=null,quotaAllowed=true,matchDate='2099-11-06'}={}){
+function harness({identity={sub:'Uverified',name:'Pui'},verifyStatus=200,replayed=false,settings=[{group_id:'legacy-dataset',environment:'production'}],missingSession=false,dbError=false,profile={userId:"Uabc123",displayName:"Pui Profile"},profileStatus=200,scheduleDay=null,readGate=null,quotaAllowed=true,matchDate='2099-11-06',venue='tk7',venueRows=null}={}){
  const calls=[],writes=[];
  const handler=createHandler(env,async(url,options={})=>{
   calls.push(url);assert.ok(!url.includes('/v2/bot/'),'must never call a LINE Bot API');
@@ -22,10 +22,14 @@ function harness({identity={sub:'Uverified',name:'Pui'},verifyStatus=200,replaye
   if(url.endsWith('rpc/tk7_security_quota')&&!dbError)return ok({allowed:quotaAllowed,retry_after:30});
   if(url.endsWith('rpc/tk7_secure_mutation')){const body=JSON.parse(options.body);writes.push({rpc:body.p_rpc,...body.p_args});if(!replayed)writes.push({actor_id:body.p_actor,actor_name:body.p_name,detail:body.p_detail});return ok({count:1,revision:2,replayed});}
   if(dbError)return new Response('{"message":"Database unavailable"}',{status:503});
-  if(url.includes('tk7_line_settings?'))return ok(settings);
+  if(url.endsWith('rpc/tk7_signup_context')){
+   const venues=venueRows||[globalThis.TK7Venue.legacy],selected=venues.find(v=>v.id===JSON.parse(options.body).p_venue);
+   if(!selected)return new Response('{"message":"Venue unavailable"}',{status:400});
+   return ok({group:settings[0]?.group_id,environment:settings[0]?.environment,venue:selected,venues});
+  }
   if(url.includes('tk7_signup_sessions?')){
    assert.match(url,/group_id=eq.legacy-dataset&environment=eq.production/);
-   if(missingSession)return ok([]);
+   if(missingSession||new URL(url).searchParams.get('venue_id')!=='eq.'+venue)return ok([]);
    return ok([{id:sid,match_date:matchDate,is_open:true,start_time:'20:15:00',time_per_match:8,revision:1,teams:['green','red','purple']}]);
   }
   if(url.includes('match_days?')){if(readGate)await readGate('schedule');assert.ok(url.endsWith('match_date=eq.'+matchDate+'&limit=1'));return ok(scheduleDay?[scheduleDay]:[]);}
@@ -43,6 +47,21 @@ test('all retired bot routes return 410 without network requests',async()=>{
  const {handler,calls}=harness();
  for(const path of ['webhook','worker'])assert.equal((await handler(req({events:[],jobId:crypto.randomUUID(),lease:crypto.randomUUID()},path))).status,410);
  assert.equal(calls.length,0);
+});
+test('a second venue scopes its dates, roster, fixture and public map together',async()=>{
+ const venue={id:'venue-b',name:'สนาม B',map_url:'https://maps.app.goo.gl/venue-b',is_visible:true};
+ const {handler,calls}=harness({venue:venue.id,venueRows:[globalThis.TK7Venue.legacy,venue],scheduleDay:{match_date:'2099-11-06',schedule:[{home:'green',away:'red'}],settings:{startTime:'19:00',timePerMatch:10}}});
+ const dates=await(await handler(req({action:'dates',venue:venue.id,idToken:'valid'}))).json();
+ assert.equal(dates.venue.name,venue.name);assert.equal(dates.venue.mapUrl,venue.map_url);assert.equal(dates.dates.length,1);
+ const roster=await(await handler(req({action:'roster',venue:venue.id,sessionId:sid,idToken:'valid'}))).json();
+ assert.equal(roster.venue.id,venue.id);assert.equal(roster.schedule.venue.id,venue.id);
+ assert.ok(calls.filter(url=>url.includes('tk7_signup_sessions?')||url.includes('match_days?')).every(url=>url.includes('venue_id=eq.venue-b')));
+});
+test('cross-venue session IDs and unknown venues cannot fall back to the original roster',async()=>{
+ const {handler,calls}=harness({venue:'venue-b'});
+ assert.equal((await handler(req({action:'roster',sessionId:sid,idToken:'valid'}))).status,404);
+ assert.equal(calls.some(url=>url.endsWith('rpc/tk7_read_roster')),false);
+ assert.equal((await handler(req({action:'dates',venue:'missing',idToken:'valid'}))).status,404);
 });
 test('invalid origin and absent ID token cannot touch database',async()=>{
  const {handler,calls}=harness();
@@ -76,7 +95,7 @@ test('a poll with unchanged roster and fixture revisions skips both full reads',
  const {handler,calls}=harness({scheduleDay:{updated_at:version}});
  const response=await handler(req({action:'roster',sessionId:sid,idToken:'valid',knownRosterRevision:1,knownScheduleVersion:version}));
  assert.equal(response.status,200);
- assert.deepEqual(await response.json(),{rosterUnchanged:true,isOpen:true,scheduleVersion:version});
+ assert.deepEqual(await response.json(),{rosterUnchanged:true,venue:globalThis.TK7Venue.legacy,isOpen:true,scheduleVersion:version});
  assert.ok(calls.some(url=>url.includes('match_days?select=updated_at&')));
  assert.ok(!calls.some(url=>url.endsWith('rpc/tk7_read_roster')||url.includes('select=match_date,settings,schedule')));
 });

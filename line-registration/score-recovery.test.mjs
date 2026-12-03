@@ -46,7 +46,7 @@ function uiHarness(){
  const storage=memory(),store=recovery.create(storage);store.save('one','2026-12-04',base,desired);
  const nodes={};for(const key of ['message','detail','restore','discard'])nodes[key]={textContent:'',disabled:false};
  const bar={hidden:false,querySelector:selector=>nodes[selector.match(/data-recovery-(\w+)/)[1]]};
- const calls=[],ctx={window:{TK7ScoreRecovery:recovery},localStorage:storage,currentUser:{id:'one'},currentDateKey:'2026-12-04',
+ const calls=[],ctx={currentVenue:{id:'tk7'},window:{TK7ScoreRecovery:recovery},localStorage:storage,currentUser:{id:'one'},currentDateKey:'2026-12-04',
   canManage:()=>true,document:{getElementById:()=>bar},appData:{},scoreEdits:new Map(),scoreEditKey:(d,i)=>d+'#'+i,
   scoreWriter:{snapshot:()=>null},showToast:m=>calls.push(['toast',m]),confirm:()=>true,renderScoresPage:()=>calls.push(['render']),
   db:{from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>{calls.push(['read']);return {data:{schedule:base,updated_at:'latest'}};}})})})}};

@@ -2,18 +2,23 @@
         let setupTemplatesLoaded = false, setupTemplatesFlight = null;
         function loadSetupTemplates() {
             if (setupTemplatesLoaded || setupTemplatesFlight) return setupTemplatesFlight;
-            setupTemplatesFlight = fetchTemplates().then(loaded => {
+            const epoch=venueEpoch;
+            const flight = fetchTemplates().then(loaded => {
+                if(epoch!==venueEpoch)return;
                 setupTemplatesLoaded = loaded;
                 if (loaded && activePage === 'page-setup') {
                     updateTemplateSelector();
                     renderSchedulePreview(true);
                 }
-            }).finally(() => { setupTemplatesFlight = null; });
+            }).finally(() => { if(setupTemplatesFlight===flight)setupTemplatesFlight = null; });
+            setupTemplatesFlight=flight;
             return setupTemplatesFlight;
         }
 
         async function fetchTemplates() {
+            const epoch=venueEpoch,user=currentUser?.id||null;
             const { data, error } = await db.from('match_templates').select('*').order('created_at', { ascending: true });
+            if(epoch!==venueEpoch||user!==(currentUser?.id||null))return false;
             if (!error) dbTemplates = data;
             return !error;
         }
@@ -55,6 +60,7 @@
         }
 
         async function saveTemplate() {
+            if(!canManage()||fixtureChanges)return;
             const name = document.getElementById('new-template-name').value;
             const teamCount = parseInt(document.getElementById('current-team-count-label').textContent);
             const rows = document.querySelectorAll('.match-input-row');
@@ -65,13 +71,17 @@
             });
             if(!name || data.length === 0) return alert('กรุณากรอกข้อมูลให้ครบ');
 
+            fixtureChanges++;
+            try{
             const { error } = await db.from('match_templates').insert([{ name, team_count: teamCount, data }]);
+            if(error)throw error;
             if(!error) { 
                 alert('บันทึกสำเร็จ!'); 
                 await fetchTemplates(); 
                 openTemplateManager(); 
                 updateTemplateSelector();
             }
+            }catch(error){showToast('บันทึกรูปแบบตารางไม่สำเร็จ: '+error.message);}finally{fixtureChanges--;}
         }
 
         function renderTemplateList(teamCount) {
@@ -124,7 +134,9 @@
 
             listArea.querySelectorAll('.delete-template-btn').forEach(btn => {
                 btn.onclick = async () => {
-                    if (confirm('คุณแน่ใจหรือไม่ว่าต้องการลบ Template นี้?')) {
+                    if (canManage()&&!fixtureChanges&&confirm('คุณแน่ใจหรือไม่ว่าต้องการลบ Template นี้?')) {
+                        fixtureChanges++;
+                        try{
                         const { error } = await db.from('match_templates').delete().eq('id', btn.dataset.id);
                         if (!error) {
                             showToast('ลบสำเร็จ');
@@ -132,6 +144,8 @@
                             renderTemplateList(teamCount);
                             updateTemplateSelector();
                         }
+                        if(error)throw error;
+                        }catch(error){showToast('ลบรูปแบบตารางไม่สำเร็จ: '+error.message);}finally{fixtureChanges--;}
                     }
                 };
             });

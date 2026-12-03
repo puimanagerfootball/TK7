@@ -19,6 +19,7 @@
 - Never unregister unrelated service workers on the shared GitHub Pages origin.
 
 # Code and performance requirements
+- Venue/schema changes also require `npm test` in `tools/database-tests/` (local PostgreSQL and shipped-page integration checks). Keep fixtures, rosters, backups and exports scoped to their venue and organization. Platform authority, organization ownership and assigned venue administration are independent. Only platform admins approve subscriptions; only active owners/platform admins configure venues. Every session RPC must authorize its target session, regardless of request headers.
 
 - Edit main app source in `src/app/` and registration admin source in `src/registration-admin/`. Their `manifest.json` files define the assembly order.
 - `js/app.js` and `line-registration/admin-integration.js` are generated browser bundles. Run `node scripts/build-browser.mjs` after source changes; do not edit generated bundles directly.
@@ -33,4 +34,4 @@
 - Web and LIFF summaries use roster-summary.js and seven numbered slots. One-team summaries allow choosing a colour; dialogs expose send/close only.
 - Import is an approved-admin preview/confirm action. Missing teams stay unchanged. Empty numbered slots delete only after the preview is explicitly confirmed. Preserve revision checks, idempotency and atomic audit writes.
 - Registration actions use two columns on desktop and mobile. Privacy belongs first in the help/members/logout control group.
-- Shared roster text contains the title, date/time, TK7 Google Maps link, colour headings and seven slots. During the trial, omit the registration link, totals, registration status, capacity counts, empty-roster labels and the Snapshot footer.
+- Shared roster text contains the title, date/time, selected venue name/Google Maps link, colour headings and seven slots. During the trial, omit the registration link, totals, registration status, capacity counts, empty-roster labels and the Snapshot footer.

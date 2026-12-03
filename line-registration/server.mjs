@@ -1,5 +1,6 @@
 import './security.js';
 import './schedule.js';
+import './venue.js';
 import {thaiDate,TEAM_COLORS} from './delivery.mjs';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const COLOR_SLUGS=TEAM_COLORS.map(c=>c[0]);
@@ -13,13 +14,14 @@ export function createHandler(env,fetcher=fetch){
   const text=await r.text();return text?JSON.parse(text):null;
  }
  // Existing group_id is retained only as an internal dataset key; no LINE group API is used.
- async function active(){
-  const rows=await db('tk7_line_settings?select=group_id,environment&id=eq.true');
-  const settings=rows?.[0];
-  if(!settings?.group_id)throw new Error('Registration not configured');
-  return {group:settings.group_id,environment:settings.environment||'production'};
+ async function active(venueId){
+  let context;try{context=await db('rpc/tk7_signup_context',{p_venue:venueId});}catch(error){if(error.message==='Venue unavailable')throw Object.assign(new Error('สนามนี้ยังไม่เปิดใช้งาน / Venue unavailable'),{status:404});throw error;}
+  if(!context?.group)throw new Error('Registration not configured');
+  const venues=context.venues.map(globalThis.TK7Venue.normalize),venue=globalThis.TK7Venue.normalize(context.venue);
+  if(venue.id!==venueId)throw new Error('Registration venue mismatch');
+  return {group:context.group,environment:context.environment||'production',venue,venues};
  }
- const filterOf=a=>'group_id=eq.'+encodeURIComponent(a.group)+'&environment=eq.'+encodeURIComponent(a.environment);
+ const filterOf=a=>'group_id=eq.'+encodeURIComponent(a.group)+'&environment=eq.'+encodeURIComponent(a.environment)+'&venue_id=eq.'+encodeURIComponent(a.venue.id);
  return async req=>{
   // อนุญาตทั้งโฮสต์เดิม (TK7_APP_ORIGIN) และ GitHub Pages ของ TK7
   const allowed=[...get('TK7_APP_ORIGIN').split(','),'https://puimanagerfootball.github.io','https://tk7-line-registration-odf.md-8887.chatgpt.site'].map(x=>x.trim()).filter(Boolean);
@@ -39,13 +41,14 @@ export function createHandler(env,fetcher=fetch){
    en=b.lang==='en';
    if(typeof b.idToken!=='string'||!b.idToken.trim()||b.idToken.length>8192)return reply({error:L('กรุณาเข้าสู่ระบบ LINE','Please log in with LINE')},401);
    if(!globalThis.TK7Security.actions.has(b.action))return reply({error:'Unknown action'},400);
+   if(b.venue!=null&&!globalThis.TK7Venue.validId(b.venue))return reply({error:'Invalid venue'},400);
    if(b.accessToken!=null&&(typeof b.accessToken!=='string'||b.accessToken.length>4096))return reply({error:'Invalid access token'},400);
    const verified=await fetcher('https://api.line.me/oauth2/v2.1/verify',{method:'POST',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id_token:b.idToken,client_id:get('LINE_LOGIN_CHANNEL_ID')})});
    if(!verified.ok)return reply({error:L('กรุณาเข้าสู่ระบบ LINE อีกครั้ง','Please log in with LINE again'),relogin:true},401);
    const identity=await verified.json();if(typeof identity.sub!=='string'||!identity.sub.trim())return reply({error:'Invalid identity'},401);
    const quota=await db('rpc/tk7_security_quota',{p_subject:identity.sub,p_mutation:!globalThis.TK7Security.reads.has(b.action)});
    if(!quota?.allowed){const retry=Math.max(1,Number(quota?.retry_after)||60);return reply({error:L('ทำรายการถี่เกินไป กรุณารอ '+retry+' วินาที','Too many requests. Please wait '+retry+' seconds'),retryAfter:retry},429,{'Retry-After':String(retry)});}
-   const a=await active();
+   const a=await active(b.venue||'tk7');
    // Only accept profile names belonging to the verified LINE identity.
    let actorName=typeof identity.name==='string'?identity.name.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60):'';
    let profileStatus=actorName?'ready':'missing_access_token';
@@ -61,14 +64,14 @@ export function createHandler(env,fetcher=fetch){
    if(b.action==='dates'){
     const sessions=await db('tk7_signup_sessions?select=id,match_date,is_open,start_time,time_per_match&'+filter+'&is_open=eq.true&match_date=gte.'+bangkokToday()+'&order=match_date');
     const dates=sessions.filter(isRegistrationOpen).map(s=>({id:s.id,date:s.match_date,label:thaiDate(s.match_date),startTime:String(s.start_time||'20:00').slice(0,5),timePerMatch:s.time_per_match||8,isOpen:true}));
-    return reply({account:{name:profileStatus==='ready'?actorName:null,status:profileStatus},dates});
+    return reply({venue:a.venue,venues:a.venues,account:{name:profileStatus==='ready'?actorName:null,status:profileStatus},dates});
    }
    if(!uuid(b.sessionId))return reply({error:L('กรุณาเลือกวันแข่งขัน','Please choose a match date')},400);
    const sessions=await db('tk7_signup_sessions?select=id,match_date,teams,is_open,start_time,revision&'+filter+'&id=eq.'+b.sessionId);const s=sessions[0];
    if(!s)return reply({error:L('ไม่พบวันแข่งขันนี้','Match date not found')},404);
    if(b.action==='roster'){
     const rosterUnchanged=Number.isSafeInteger(b.knownRosterRevision)&&b.knownRosterRevision===s.revision;
-    const fixtureFilter='&match_date=eq.'+encodeURIComponent(s.match_date)+'&limit=1';
+    const fixtureFilter='&venue_id=eq.'+encodeURIComponent(a.venue.id)+'&match_date=eq.'+encodeURIComponent(s.match_date)+'&limit=1';
     const readSchedule=async()=>{
      if(b.knownScheduleVersion===null||typeof b.knownScheduleVersion==='string'){
       const [header]=await db('match_days?select=updated_at'+fixtureFilter);
@@ -77,13 +80,13 @@ export function createHandler(env,fetcher=fetch){
       if(!header)return {scheduleVersion:null,schedule:null};
      }
      const [day]=await db('match_days?select=match_date,settings,schedule,updated_at'+fixtureFilter);
-     return {scheduleVersion:day?.updated_at??null,schedule:globalThis.TK7Schedule.normalize(day)};
+     return {scheduleVersion:day?.updated_at??null,schedule:globalThis.TK7Schedule.normalize(day?{...day,venue:a.venue}:null)};
     };
     const [roster,fixture]=await Promise.all([
      rosterUnchanged?{rosterUnchanged:true}:db('rpc/tk7_read_roster',{p_session:s.id}),
      readSchedule().catch(()=>({}))
     ]);
-    return reply({...roster,isOpen:(roster.isOpen??s.is_open)&&isRegistrationOpen(s),...fixture});
+    return reply({...roster,venue:a.venue,isOpen:(roster.isOpen??s.is_open)&&isRegistrationOpen(s),...fixture});
    }
    if(b.action==='log'){
     const rows=await db('tk7_signup_log?select=actor_name,action,detail,created_at&session_id=eq.'+s.id+'&order=created_at.desc&limit='+(b.all===true?200:3));

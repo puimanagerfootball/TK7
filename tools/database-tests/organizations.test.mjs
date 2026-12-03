@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const oldTest=fs.readFileSync(new URL('./venues.test.mjs',import.meta.url),'utf8');
+const bootstrap=oldTest.match(/const bootstrap=`([\s\S]*?)`;/)[1];
+const read=name=>fs.readFileSync(new URL('../../supabase/migrations/'+name,import.meta.url),'utf8');
+const platform='11111111-1111-4111-8111-111111111111',alice='22222222-2222-4222-8222-222222222222',bob='33333333-3333-4333-8333-333333333333',staff='44444444-4444-4444-8444-444444444444';
+const rows=async(db,sql,params=[]) => (await db.query(sql,params)).rows;
+async function login(db,id,venue='tk7'){
+ await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.headers',$2,false),set_config('request.method','GET',false)",[id||'',JSON.stringify({'x-tk7-venue':venue})]);await db.exec('set role '+(id?'authenticated':'anon'));
+}
+async function setup(actual=false){
+ const db=new PGlite();await db.exec(bootstrap);
+ await db.exec(`create table public.profiles(id uuid primary key,email text,display_name text,role text,status text,created_at timestamptz default now());
+ insert into public.profiles(id,email,display_name,role,status) values('${platform}','platform@test.invalid','Platform','superadmin','approved'),('${alice}','alice@test.invalid','Alice','admin','pending'),('${bob}','bob@test.invalid','Bob','admin','pending'),('${staff}','staff@test.invalid','Staff','admin','pending');
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+ insert into auth.users select id,email,now() from public.profiles;
+ alter table public.profiles enable row level security;grant select,insert on public.profiles to authenticated;
+ create policy profiles_insert_own_pending on public.profiles for insert to authenticated with check(id=auth.uid() and role='admin' and status='pending');
+ create policy profiles_select_own on public.profiles for select to authenticated using(id=auth.uid());
+ create or replace function public.is_superadmin() returns boolean language sql stable security definer set search_path=public as $$select exists(select 1 from profiles where id=auth.uid() and role='superadmin' and status='approved')$$;
+ alter table public.match_templates enable row level security;
+ grant select on public.match_templates to anon;grant all on public.match_templates to authenticated;
+ create policy tk7_public_read_match_templates on public.match_templates for select to anon,authenticated using(true);
+ create policy tk7_approved_admin_insert_match_templates on public.match_templates for insert to authenticated with check(public.is_approved_admin());
+ create policy tk7_approved_admin_update_match_templates on public.match_templates for update to authenticated using(public.is_approved_admin()) with check(public.is_approved_admin());
+ create policy tk7_approved_admin_delete_match_templates on public.match_templates for delete to authenticated using(public.is_approved_admin());`);
+ await db.exec(`create schema storage;grant usage on schema storage to authenticated;create table storage.objects(bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;
+ create function storage.foldername(text) returns text[] language sql immutable as $$select string_to_array($1,'/')$$;
+ create policy tk7_media_owner_insert on storage.objects for insert to authenticated with check(public.is_approved_admin());create policy tk7_media_owner_read on storage.objects for select to authenticated using(public.is_approved_admin());create policy tk7_media_owner_delete on storage.objects for delete to authenticated using(public.is_approved_admin());`);
+ await db.transaction(tx=>tx.exec(read('20261203074628_multi_venue_support.sql')));
+ if(actual){
+  const fixture=JSON.parse(fs.readFileSync(new URL('./production-admin-schema.json',import.meta.url),'utf8'));
+  for(const table of fixture.schema){
+   await db.exec(`create table if not exists public."${table.table}" (${table.columns.map(c=>'"'+c.name+'" '+c.type).join(',')})`);
+   for(const c of table.columns)await db.exec(`alter table public."${table.table}" add column if not exists "${c.name}" ${c.type}`);
+  }
+  await db.exec('drop function public.tk7_admin_recolor(uuid,text,text)');
+  for(const definition of fixture.functions)await db.exec(definition);
+  await db.exec(`do $$declare f record;begin for f in select oid::regprocedure signature from pg_proc where pronamespace='public'::regnamespace and proname like 'tk7_admin_%' loop execute format('grant execute on function %s to authenticated',f.signature);end loop;end$$`);
+ }else{
+  // Lightweight targets isolate membership/quota tests from legacy roster behavior.
+  for(const name of ['clear_session','delete_session','import_roster','log','push_summary','recolor','roster_edit','session_log','set_open','set_preset','set_teams'])await db.exec(`create or replace function public.tk7_admin_${name}(p_session uuid) returns void language plpgsql security definer set search_path=public as $$begin if not public.is_approved_admin() then raise exception 'Admin required';end if;perform 1 from public.tk7_signup_sessions where id=p_session;end$$;grant execute on function public.tk7_admin_${name}(uuid) to authenticated;`);
+ }
+ await db.transaction(tx=>tx.exec(read('20261203090417_organization_accounts.sql')));
+ return db;
+}
+async function apply(db,user,name){await login(db,user);return (await rows(db,'select public.tk7_request_organization($1) result',[name]))[0].result;}
+async function approve(db,org,venues=2,admins=2){await login(db,platform);return (await rows(db,"select public.tk7_set_subscription($1,'active','Starter',$2,$3,now()+interval '30 days',$4) result",[org.id,venues,admins,org.updated_at]))[0].result;}
+async function venue(db,user,org,id){await login(db,user);return (await rows(db,"select public.tk7_save_owned_venue($1,$2,$2,'https://maps.app.goo.gl/test','20:15',8,true,false,array['green','red'],null,null) result",[org.id,id]))[0].result;}
+test('applications are pending and only platform admin can activate a subscription',async()=>{
+ const db=await setup();try{const o=await apply(db,alice,'Alice Club');assert.equal(o.status,'pending');
+ await assert.rejects(venue(db,alice,o,'alice-a'),/Owner required/);
+ await assert.rejects(rows(db,"select public.tk7_set_subscription($1,'active','Free',99,99,null,$2)",[o.id,o.updated_at]),/Platform admin required/);
+ const active=await approve(db,o);assert.equal(active.status,'active');await venue(db,alice,active,'alice-a');
+ await login(db,alice);const a=(await rows(db,'select public.tk7_my_account() result'))[0].result;assert.equal(a.platform_admin,false);assert.equal(a.organizations.length,1);
+ }finally{await db.close();}
+});
+test('platform owner also owns TK7 without requiring a second account',async()=>{
+ const db=await setup();try{await login(db,platform);const a=(await rows(db,'select public.tk7_my_account() result'))[0].result;assert.equal(a.platform_admin,true);assert.equal(a.organizations[0].id,'tk7');assert.equal(a.venues[0].can_configure,true);}finally{await db.close();}
+});
+test('owners cannot inspect accounts, edit venues or overwrite fixtures of another owner',async()=>{
+ const db=await setup();try{const a=await approve(db,await apply(db,alice,'A')),b=await approve(db,await apply(db,bob,'B'));const av=await venue(db,alice,a,'alice-a'),bv=await venue(db,bob,b,'bob-b');
+ await login(db,alice,'alice-a');await db.exec("insert into public.match_days(venue_id,match_date,settings,schedule) values('alice-a','2030-01-01','{}','[]')");
+ await login(db,bob,'bob-b');await db.exec("insert into public.match_days(venue_id,match_date,settings,schedule) values('bob-b','2030-01-01','{}','[]')");
+ await login(db,alice,'bob-b');await assert.rejects(db.exec("update public.match_days set settings='{\"tampered\":true}' where venue_id='bob-b' returning *").then(r=>{assert.equal(r[0].rows.length,1);}),/0 !== 1/);
+ await assert.rejects(rows(db,"select public.tk7_save_owned_venue($1,'bob-b','Hacked','https://maps.app.goo.gl/test','20:15',8,true,true,array['green','red'],null,$2)",[b.id,bv.updated_at]),/Owner required/);
+ await assert.rejects(rows(db,'select public.tk7_platform_accounts()'),/Platform admin required/);
+ const account=(await rows(db,'select public.tk7_my_account() result'))[0].result;assert.deepEqual(account.organizations.map(x=>x.id),[a.id]);
+ }finally{await db.close();}
+});
+test('venue administrators only operate assigned venues and cannot configure or delegate',async()=>{
+ const db=await setup();try{const a=await approve(db,await apply(db,alice,'A'));await venue(db,alice,a,'alice-a');await venue(db,alice,a,'alice-b');
+ await rows(db,"select public.tk7_assign_venue_admin('alice-a','staff@test.invalid')");
+ await login(db,staff,'alice-a');const sid=(await rows(db,"select public.tk7_admin_open_session('2030-01-01',8,'20:15',true,'alice-a') id"))[0].id;
+ await rows(db,'select public.tk7_admin_set_open($1)',[sid]);
+ await assert.rejects(rows(db,"select public.tk7_admin_open_session('2030-01-01',8,'20:15',true,'alice-b')"),/Admin required/);
+ await assert.rejects(rows(db,"select public.tk7_assign_venue_admin('alice-a','bob@test.invalid')"),/Owner required/);
+ await login(db,alice,'alice-b');const other=(await rows(db,"select public.tk7_admin_open_session('2030-01-01',8,'20:15',true,'alice-b') id"))[0].id;
+ await login(db,staff,'alice-a');await assert.rejects(rows(db,'select public.tk7_admin_set_open($1)',[other]),/Venue access denied/);
+ }finally{await db.close();}
+});
+test('venue and distinct administrator quotas are enforced and revocation is immediate',async()=>{
+ const db=await setup();try{const a=await approve(db,await apply(db,alice,'A'),2,1);await venue(db,alice,a,'alice-a');await venue(db,alice,a,'alice-b');await assert.rejects(venue(db,alice,a,'alice-c'),/Venue limit reached/);
+ await rows(db,"select public.tk7_assign_venue_admin('alice-a','staff@test.invalid')");await rows(db,"select public.tk7_assign_venue_admin('alice-b','staff@test.invalid')");await assert.rejects(rows(db,"select public.tk7_assign_venue_admin('alice-b','bob@test.invalid')"),/Administrator limit reached/);
+ await rows(db,"select public.tk7_assign_venue_admin('alice-a','staff@test.invalid',true)");await login(db,staff,'alice-a');assert.equal((await rows(db,'select public.is_approved_admin() allowed'))[0].allowed,false);
+ }finally{await db.close();}
+});
+test('suspension and expiry block writes and public signup while preserving data',async()=>{
+ const db=await setup();try{const a=await approve(db,await apply(db,alice,'A'));await venue(db,alice,a,'alice-a');
+ await login(db,platform);await rows(db,"select public.tk7_set_subscription($1,'suspended','Paused',2,2,null,$2)",[a.id,a.updated_at]);await login(db,alice,'alice-a');assert.equal((await rows(db,'select public.is_approved_admin() allowed'))[0].allowed,false);
+ await assert.rejects(rows(db,"select public.tk7_admin_open_session('2030-01-01',8,'20:15',true,'alice-a')"),/Admin required/);
+ await db.exec('reset role');await db.exec('set role service_role');await assert.rejects(rows(db,"select public.tk7_signup_context('alice-a')"),/Venue unavailable/);
+ await db.exec('reset role');assert.equal((await rows(db,"select count(*)::int n from public.tk7_venues where id='alice-a'"))[0].n,1);
+ }finally{await db.close();}
+});
+test('legacy public clients stay on TK7 and owner registration contexts never expose another organization',async()=>{
+ const db=await setup();try{const a=await approve(db,await apply(db,alice,'A'));await venue(db,alice,a,'alice-a');await login(db,null);const catalog=(await rows(db,'select public.tk7_venue_catalog() result'))[0].result;assert.deepEqual(catalog.map(x=>x.id),['tk7']);
+ const shared=(await rows(db,"select public.tk7_venue_catalog('alice-a') result"))[0].result;assert.deepEqual(shared.map(x=>x.id),['alice-a']);await assert.rejects(rows(db,'select public.tk7_my_account()'),/permission denied/);
+ await db.exec('reset role');await db.exec('set role service_role');const ctx=(await rows(db,"select public.tk7_signup_context('alice-a') result"))[0].result;assert.equal(ctx.group,'tenant:'+a.id);assert.deepEqual(ctx.venues.map(x=>x.id),['alice-a']);assert.equal(ctx.owner_email,undefined);
+ }finally{await db.close();}
+});
+test('every shipped legacy session RPC rejects a session belonging to another owner before any work',async()=>{
+ const db=await setup(true);try{
+  const a=await approve(db,await apply(db,alice,'A')),b=await approve(db,await apply(db,bob,'B'));await venue(db,alice,a,'alice-a');await venue(db,bob,b,'bob-b');
+  await login(db,bob,'bob-b');const sid=(await rows(db,"select public.tk7_admin_open_session('2099-01-01',8,'20:15',true,'bob-b') id"))[0].id;
+  await login(db,alice,'alice-a');const functions=await rows(db,"select proname,proargnames,pg_get_function_identity_arguments(oid) args from pg_proc where pronamespace='public'::regnamespace and proname like 'tk7_admin_%' and 'p_session'=any(proargnames)");
+  assert.ok(functions.length>=10);
+  for(const f of functions){const args=f.args.split(', ').map((arg,i)=>'$'+(i+1)+'::'+arg.split(' ').slice(1).join(' ')),params=f.proargnames.map(n=>n==='p_session'?sid:null);await assert.rejects(rows(db,`select public.${f.proname}(${args.join(',')})`,params),/Venue access denied/,f.proname);}
+  await assert.rejects(rows(db,"select public.tk7_admin_overview('bob-b')"),/Admin required/);
+  const overview=(await rows(db,"select public.tk7_admin_overview('alice-a') result"))[0].result;assert.equal(overview.settings.group_id,'tenant:'+a.id);assert.deepEqual(overview.groups,[]);
+  await login(db,platform);const catalog=(await rows(db,'select public.tk7_venue_catalog() result'))[0].result;assert.deepEqual(catalog.map(v=>v.id),['tk7']);
+ }finally{await db.close();}
+});
+test('media uploads work without a venue header and never allow another account folder',async()=>{
+ const db=await setup();try{const a=await approve(db,await apply(db,alice,'A'));await venue(db,alice,a,'alice-a');await login(db,alice);
+ await rows(db,"insert into storage.objects values('tk7-tactics-media',$1)",[alice+'/video/video.mp4']);
+ await assert.rejects(rows(db,"insert into storage.objects values('tk7-tactics-media',$1)",[bob+'/video/video.mp4']),/row-level security/);
+ await login(db,bob);assert.equal((await rows(db,'select * from storage.objects')).length,0);
+ }finally{await db.close();}
+});
+test('administrator assignment uses verified Auth email rather than a user-supplied profile email',async()=>{
+ const db=await setup();try{const a=await approve(db,await apply(db,alice,'A'));await venue(db,alice,a,'alice-a');
+ await db.exec('reset role');await db.query("update public.profiles set email='staff@test.invalid' where id=$1",[bob]);
+ await login(db,alice,'alice-a');await rows(db,"select public.tk7_assign_venue_admin('alice-a','staff@test.invalid')");
+ const account=(await rows(db,'select public.tk7_my_account() result'))[0].result;assert.equal(account.admins[0].user_id,staff);assert.equal(account.admins[0].email,'staff@test.invalid');
+ await db.exec('reset role');await db.query('delete from public.profiles where id=$1',[bob]);await login(db,bob);
+ await assert.rejects(rows(db,"insert into public.profiles(id,email,display_name,role,status) values($1,'staff@test.invalid','Fake','admin','pending')",[bob]),/row-level security/);
+ await rows(db,"insert into public.profiles(id,email,display_name,role,status) values($1,'bob@test.invalid','Bob','admin','pending')",[bob]);
+ }finally{await db.close();}
+});
+test('internal ownership, subscription and session assertion functions are not client APIs',async()=>{
+ const db=await setup();try{
+ for(const role of ['anon','authenticated'])for(const fn of ['organization_active(text)','owns_organization(text)','can_configure_venue(text)','assert_session_admin(uuid)']){
+  const result=(await rows(db,"select has_function_privilege($1,$2,'execute') allowed",[role,'tk7_private.'+fn]))[0];assert.equal(result.allowed,false,role+' '+fn);
+ }
+ await login(db,null);await assert.rejects(rows(db,"select tk7_private.owns_organization('tk7')"),/permission denied/);
+ await login(db,alice);await assert.rejects(rows(db,"select tk7_private.assert_session_admin(gen_random_uuid())"),/permission denied/);
+ }finally{await db.close();}
+});

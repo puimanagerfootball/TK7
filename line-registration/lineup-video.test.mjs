@@ -35,7 +35,7 @@ test('desktop prepares video once then opens LINE in one click',async()=>{
 });
 
 test('video interpolation follows the same waypoints and end points as the preview', () => {
-    const context = { document: { getElementById: () => null } };
+    const context = { document: { getElementById: () => null,addEventListener(){} } };
     vm.createContext(context);
     vm.runInContext(source, context);
     const player = { start: { x: 20, y: 40 }, route: [{ x: 60, y: 40 }, { x: 60, y: 80 }] };

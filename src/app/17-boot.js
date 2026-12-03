@@ -11,4 +11,4 @@
                 input.dispatchEvent(new CustomEvent('change',{bubbles:true,detail:{registrationDefault:true}}));
             }
         });
-        initializeApp();
+        initializeApp().catch(error=>showToast('เริ่มระบบไม่สำเร็จ: '+error.message));

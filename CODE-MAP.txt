@@ -51,6 +51,12 @@ css/app.css                     รูปแบบหน้าหลัก
 css/motion.css                  animation และ responsive overrides
 line-registration/registration.js  หน้าลงทะเบียนสำหรับผู้เล่น
 line-registration/server.mjs     API ลงทะเบียนและตรวจ LINE identity
+line-registration/venue.js       รูปแบบสนามร่วม ลิงก์ และขอบเขต query ตามสนาม
+src/app/18-venues.js             เลือกสนามและค่าเริ่มต้นตามสิทธิ์เจ้าของ
+account.html / js/account.js    สนามของฉัน คำขอใช้งาน แอดมินรายสนาม และอนุมัติแพ็กเกจ
+css/account.css                 หน้าจัดการบัญชี/สนามที่รองรับมือถือ
+css/venues.css                  รูปแบบตัวเลือกและหน้าตั้งค่าสนาม
+tools/database-tests/           ทดสอบ PostgreSQL migration/สิทธิ์ และหน้าเว็บจริงผ่าน DOM จำลอง
 supabase/migrations/            ประวัติการเปลี่ยนฐานข้อมูล
 line-registration/*.test.mjs    ชุดทดสอบจำลอง
 

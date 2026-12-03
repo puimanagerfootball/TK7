@@ -15,3 +15,17 @@ jobs:
       - run: node scripts/build-edge.mjs --check
       - run: node --test line-registration/*.test.mjs
       - run: node scripts/check-vendor-advisories.mjs
+  venue_database_and_page_checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: tools/database-tests/package-lock.json
+      - run: npm ci --ignore-scripts --no-fund
+        working-directory: tools/database-tests
+      - run: npm test
+        working-directory: tools/database-tests

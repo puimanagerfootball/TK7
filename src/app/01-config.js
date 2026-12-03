@@ -6,7 +6,8 @@
         let currentUser = null, userProfile = null, hasSuperadmin = false, pendingPasswordRecovery = false;
 
         // implicit = คลิกลิงก์รีเซ็ตรหัสจากอีเมลแล้วตั้งรหัสได้แม้คนละเครื่อง/เบราว์เซอร์
-        const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        let currentVenue={...window.TK7Venue.legacy},venueEpoch=0,venueReady=false,fixtureChanges=0;
+        const baseDb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
             auth: {
                 persistSession: true,
                 autoRefreshToken: true,
@@ -14,4 +15,7 @@
                 flowType: 'implicit'
             }
         });
+        const db=window.TK7Venue.scopedDb(baseDb,()=>currentVenue.id);
+        window.TK7GetVenue=()=>currentVenue;
+        window.TK7GetShareScope=()=>({user:currentUser?.id||null,venue:currentVenue.id});
 

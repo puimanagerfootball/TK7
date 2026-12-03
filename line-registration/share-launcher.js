@@ -2,6 +2,7 @@
 (()=>{
  const q=new URLSearchParams(location.search);
  const nested=new URLSearchParams((q.get('liff.state')||'').split('?')[1]||'');
+ window.TK7_REQUESTED_VENUE=q.get('venue')||nested.get('venue')||'tk7';
  window.TK7_SHARE_ONLY=q.get('quick')==='1'||nested.get('quick')==='1';
  const returnOrigin=q.get('returnOrigin')||nested.get('returnOrigin');
  const allowed=['https://puimanagerfootball.github.io','https://tk7-line-registration-odf.md-8887.chatgpt.site','https://tk7-line-registration-odf.joviallemur25.chatgpt.site'];

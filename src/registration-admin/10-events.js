@@ -6,6 +6,12 @@
  }
 
  // events
+ window.TK7Admin.isBusy=()=>mutating||teamBusy||applying;
+ document.addEventListener('tk7:venue-changing',()=>{
+  refreshOverview.invalidate();clearTimeout(syncTimer);clearTimeout(presetTimer);
+  data=null;lastSig='';pulledFor='';setupDefaultResolved=false;
+ });
+ document.addEventListener('tk7:venue-changed',()=>load(true));
  $('match-date')?.addEventListener('change',()=>{
   clearTimeout(syncTimer);clearTimeout(presetTimer);pulledFor='';lastSig='';
   if(data)render();else load();

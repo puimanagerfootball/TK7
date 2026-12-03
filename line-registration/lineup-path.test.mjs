@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../js/lineup-path.js',import.meta.url),'utf8');
-function harness(){const ctx={document:{getElementById:()=>null}};vm.createContext(ctx);vm.runInContext(source,ctx);return ctx;}
+function harness(){const ctx={document:{getElementById:()=>null,addEventListener(){}}};vm.createContext(ctx);vm.runInContext(source,ctx);return ctx;}
 
 test('unevenly spaced route points produce distance-based, steady movement',()=>{
     const {TK7Path:path}=harness();

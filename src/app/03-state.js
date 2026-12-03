@@ -3,7 +3,7 @@
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
         function datePreference(kind, date) {
-            const key = 'tk7.match-date.' + kind;
+            const key = 'tk7.match-date.' + kind + (currentVenue.id==='tk7'?'':'.'+currentVenue.id);
             try {
                 if (date !== undefined) sessionStorage.setItem(key, date);
                 const saved = sessionStorage.getItem(key);
@@ -18,12 +18,14 @@
         let dbTemplates = [];
 
         function canManage() {
+            if(!venueReady)return false;
             if (pendingPasswordRecovery) return false;
-            return !!(currentUser && userProfile && userProfile.id === currentUser.id && userProfile.status === 'approved' && (userProfile.role === 'admin' || userProfile.role === 'superadmin'));
+            return !!(currentUser && userProfile && userProfile.id === currentUser.id && userProfile.status !== 'rejected' && currentVenue.canManage);
         }
         function isSuperAdmin() {
-            return !!(canManage() && userProfile.role === 'superadmin');
+            return !!(currentUser && userProfile?.id === currentUser.id && userProfile.status === 'approved' && userProfile.role === 'superadmin');
         }
+        function canConfigureVenue(){return !!(!pendingPasswordRecovery&&currentUser&&userProfile?.id===currentUser.id&&userProfile.status!=='rejected'&&(isSuperAdmin()||currentVenue.canConfigure));}
         function escapeHtml(value) {
             return String(value ?? '')
                 .replace(/&/g, '&amp;')

@@ -125,8 +125,10 @@
         
         let creatingSchedule = false;
         async function generateAndSaveSchedule() {
+            const venueAtStart=venueEpoch;
             if (!canManage()) return alert('ต้องเป็นผู้ดูแลที่อนุมัติแล้วเท่านั้น');
             if (setupTemplatesFlight) await setupTemplatesFlight;
+            if(venueAtStart!==venueEpoch)return;
             if (creatingSchedule || openerDrawing) return;
             const input = document.getElementById('match-date');
             const date = input.value;

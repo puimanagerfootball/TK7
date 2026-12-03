@@ -21,7 +21,7 @@ function harness(failAt = '') {
     } };
     vm.createContext(context);
     vm.runInContext(fs.readFileSync(new URL('../js/lineup-media.js', import.meta.url), 'utf8'), context);
-    return { api: context.TK7LineupMedia, calls, cache, args: {
+    return { context,api: context.TK7LineupMedia, calls, cache, args: {
         db: { storage: { from: name => { assert.equal(name, 'tk7-tactics-media'); return bucket; } } },
         userId: 'owner', approved: true,
         video: { type: 'video/mp4', size: 100 }, poster: { type: 'image/jpeg', size: 20 }
@@ -77,4 +77,11 @@ test('retrying a share never extends the expiry of the same signed video links',
     cache.set(key,JSON.stringify({message,expires:1}));
     api.remember(message);
     assert.equal(api.pending(),null);
+});
+test('a pending LINE video cannot resume under another account or venue',async()=>{
+ const {context,api,args}=harness();let scope={user:'owner-a',venue:'venue-a'};context.TK7GetShareScope=()=>scope;
+ const message=await api.upload(args);api.remember(message);assert.equal(api.pending().originalContentUrl,message.originalContentUrl);
+ scope={user:'owner-b',venue:'venue-a'};assert.equal(api.pending(),null);
+ scope={user:'owner-a',venue:'venue-b'};assert.equal(api.pending(),null);
+ scope={user:null,venue:'venue-a'};assert.equal(api.pending(),null);
 });

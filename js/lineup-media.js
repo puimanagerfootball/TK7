@@ -37,11 +37,13 @@ globalThis.TK7LineupMedia = (() => {
                 expires=Math.min(expires,previous.expires);
             }
         }catch{}
-        try { sessionStorage.setItem(pendingKey, JSON.stringify({ message, expires })); } catch {}
+        try { sessionStorage.setItem(pendingKey, JSON.stringify({ message, expires,scope:globalThis.TK7GetShareScope?.()||null })); } catch {}
     }
     function pending() {
         try {
             const cached = JSON.parse(sessionStorage.getItem(pendingKey) || 'null');
+            const scope=globalThis.TK7GetShareScope?.();
+            if(scope&&(!scope.user||scope.user!==cached?.scope?.user||scope.venue!==cached?.scope?.venue))return null;
             if (!cached || !Number.isFinite(cached.expires) || cached.expires <= Date.now() || cached.message?.type !== 'video') return null;
             for (const value of [cached.message.originalContentUrl, cached.message.previewImageUrl]) {
                 const url = new URL(value);

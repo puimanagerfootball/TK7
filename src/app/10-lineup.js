@@ -14,7 +14,7 @@
         }
 
         function lineupDraftKey(teamSlug = lineupTeamSlug) {
-            return teamSlug;
+            return currentVenue.id+'|'+teamSlug;
         }
 
         function rememberLineupDraft() {
@@ -153,7 +153,8 @@
                 pitch.appendChild(el);
             });
             applyLineupPieceStyles(pitch, lineupTeamSlug);
-            window.TK7Tactics?.mount(pitch, lineupTeamSlug + ':' + lineupFormationId, {
+            window.TK7Tactics?.mount(pitch, currentVenue.id+':'+lineupTeamSlug + ':' + lineupFormationId, {
+                venue:{...currentVenue},
                 teamName: TEAMS.find(team => team.slug === lineupTeamSlug)?.name || lineupTeamSlug,
                 formation: formation.name
             });
@@ -248,6 +249,7 @@
             const pitchWrap = document.createElement('div');
             pitchWrap.className = 'pitch-wrap';
             const pitchClone = pitch.cloneNode(true);
+            const venueLabel=document.createElement('p');venueLabel.textContent=currentVenue.name+' · '+currentVenue.mapUrl;surface.append(venueLabel);
             pitchClone.id = 'lineup-pitch-export';
             pitchClone.querySelectorAll('.lineup-routes').forEach(route=>route.remove());
             pitchClone.querySelectorAll('.pitch-slot').forEach(el => el.classList.remove('active'));

@@ -31,13 +31,13 @@
             });
             if (error) { alert(formatAuthError(error, 'สมัครไม่สำเร็จ')); return; }
             if (data.user && !data.session) {
-                alert('สมัครสำเร็จ! กรุณายืนยันอีเมลก่อน แล้วค่อยเข้าสู่ระบบ (รอ Superadmin อนุมัติหลังล็อกอิน)\n\nหากไม่ได้รับอีเมล ให้ตรวจโฟลเดอร์สแปมหรือติดต่อผู้ดูแล');
+                alert('สมัครสำเร็จ! กรุณายืนยันอีเมลก่อน แล้วเข้าสู่ระบบเพื่อเปิด “สนามของฉัน”\n\nหากไม่ได้รับอีเมล ให้ตรวจโฟลเดอร์สแปมหรือติดต่อผู้ดูแล');
                 setAuthModalTab('login');
                 document.getElementById('login-email').value = email;
                 document.getElementById('signup-form').reset();
                 return;
             }
-            showToast('สมัครสำเร็จ — รอ Superadmin อนุมัติ');
+            showToast('สมัครสำเร็จ — เปิดสนามของฉันเพื่อเริ่มใช้งาน');
             loginModal.style.display = 'none';
             document.getElementById('signup-form').reset();
         }

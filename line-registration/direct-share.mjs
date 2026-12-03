@@ -1,4 +1,4 @@
-import {buildMenuMessage,shareAvailability} from './share-card.mjs?v=20261103-root-share';
+import {buildMenuMessage,shareAvailability} from './share-card.mjs?v=7.2.0';
 
 export function createDirectShare({liffId,loadSdk,redirectUri,now=Date.now}){
  const configured=typeof liffId==='string'&&/^\d+-[A-Za-z0-9]+$/.test(liffId)&&liffId!=='2012278818-W0pIi2y0';
@@ -20,7 +20,7 @@ export function createDirectShare({liffId,loadSdk,redirectUri,now=Date.now}){
     if(sdk.isInClient?.())throw Error('เซสชัน LINE ยังไม่พร้อม กรุณาปิดแล้วเปิด TK7 ผ่าน LINE ใหม่');
     if(now()>=loginRetryAt){
      loginRetryAt=now()+15000;
-     try{sdk.login({redirectUri});}catch(error){loginRetryAt=0;throw error;}
+     try{sdk.login({redirectUri:typeof redirectUri==='function'?redirectUri():redirectUri});}catch(error){loginRetryAt=0;throw error;}
     }
     return Promise.resolve({login:true});
    }
@@ -43,6 +43,6 @@ if(typeof window!=='undefined'){
  });
  window.TK7DirectShare=createDirectShare({
   liffId:window.TK7_DIRECT_SHARE_CONFIG?.liffId,
-  loadSdk,redirectUri:location.href,
+  loadSdk,redirectUri:()=>location.href,
  });
 }

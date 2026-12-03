@@ -15,11 +15,13 @@
 
         const setupDayFlights = new Map();
         async function ensureDateLoaded(date) {
+            const epoch=venueEpoch;
             if (!date) return null;
             if (Object.prototype.hasOwnProperty.call(appData, date)) return appData[date];
             if (setupDayFlights.has(date)) return setupDayFlights.get(date);
             const flight = (async () => {
                 const { data, error } = await db.from('match_days').select('*').eq('match_date', date).maybeSingle();
+                if(epoch!==venueEpoch)return null;
                 // A foreground refresh or score edit may have supplied a newer day while this read was pending.
                 if (Object.prototype.hasOwnProperty.call(appData, date)) return appData[date];
                 if (error) {
@@ -35,6 +37,7 @@
         }
 
         async function prepareSetupFormForDate(date) {
+            const epoch=venueEpoch;
             if (!date) return;
             const matchDateInput = document.getElementById('match-date');
             if (matchDateInput) matchDateInput.value = date;
@@ -44,7 +47,7 @@
                 if (matchDateInput?.value === date) showToast(error.message);
                 return;
             }
-            if (matchDateInput && matchDateInput.value !== date) return;
+            if (epoch!==venueEpoch || (matchDateInput && matchDateInput.value !== date)) return;
             updateGenerateButtonForDate(date);
             if (!canManage()) return;
             const dayData = appData[date];

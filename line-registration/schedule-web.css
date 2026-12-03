@@ -1580,3 +1580,4 @@ button, a, input, select, textarea, summary { touch-action: manipulation; }
 .score-recovery-actions { display:flex;gap:8px;flex:none; }
 .score-recovery-actions button { display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;white-space:nowrap; }
 @media(max-width:600px) { .score-recovery { align-items:stretch;flex-direction:column;gap:12px; }.score-recovery-actions { display:grid;grid-template-columns:1fr 1fr; } }
+.export-venue-map{font-size:14px;overflow-wrap:anywhere}
