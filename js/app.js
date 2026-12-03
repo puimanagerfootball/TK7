@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.1.1) */
+/* TK7 app logic (Ver 7.1.2) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -359,6 +359,10 @@
             contentContainer.addEventListener('change', event => {
                 if (event.target.matches('.score-input')) updateScoreFromInput(event.target);
             });
+            contentContainer.addEventListener('input', event => {
+                if(event.target.matches('.score-input')&&(/^\d+$/.test(event.target.value)||event.target.value===''))
+                    updateScoreFromInput(event.target);
+            });
             
             // ลิงก์รีเซ็ตรหัสหมดอายุ/ใช้แล้ว → แจ้งชัด ๆ แทนการเงียบ
             if (handleAuthRedirectError()) {
@@ -380,6 +384,7 @@
             db.auth.onAuthStateChange((event, session) => {
                 const sequence = ++authRefreshSequence;
                 if (event === 'PASSWORD_RECOVERY') {
+                    if(currentUser?.id!==session?.user?.id){scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();}
                     currentUser = session ? session.user : null;
                     openResetPasswordModal();
                     return;
@@ -387,7 +392,7 @@
                 const prevId = currentUser?.id || null;
                 currentUser = session ? session.user : null;
                 const nextId = currentUser?.id || null;
-                if (prevId !== nextId) { userProfile = null; refreshAuthUI(); }
+                if (prevId !== nextId) { scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();userProfile = null; refreshAuthUI(); }
                 setTimeout(async () => {
                     if (sequence !== authRefreshSequence) return;
                     try {
@@ -665,6 +670,7 @@
         async function handleLogout() {
             if (!await flushScoreSave() || scoreEdits.size) {
                 if (!confirm('คะแนนยังไม่บันทึก ต้องการออกจากระบบและยกเลิกคะแนนที่แก้ในเครื่องหรือไม่?')) return;
+                scoreRecoveryStore.clearUser(currentUser?.id);
                 scoreWriter.discard();
                 scoreEdits.clear();
                 showScoreSaveStatus('');
@@ -2075,11 +2081,14 @@
             if (!canManage()) return alert('ต้องเป็นผู้ดูแลที่อนุมัติแล้วเท่านั้น');
             if (deletingDay) return;
             const dateToDelete = document.getElementById('schedule-date-selector').value;
+            const ownerId=currentUser?.id;
             if (!dateToDelete || !confirm('คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลของวันที่ '+dateToDelete+' ทั้งหมด?')) return;
             deletingDay = true;
             try {
                 if (!await flushScoreSave(dateToDelete)) return;
+                if(ownerId!==currentUser?.id)return;
                 await window.TK7ScoreWriter.deleteFixture(db, {date: dateToDelete, version: appData[dateToDelete]?.updated_at});
+                scoreRecoveryStore.remove(ownerId,dateToDelete);
                 delete appData[dateToDelete];
                 for (const key of scoreEdits.keys()) if (key.startsWith(dateToDelete+'#')) scoreEdits.delete(key);
                 showToast('ลบข้อมูลเรียบร้อยแล้ว');
@@ -2133,6 +2142,76 @@
 
         function createNoDataMessage(message, icon) { return `<div id="no-data-message"><div class="icon">${globalThis.TK7Icons?.html(icon)||''}</div><p>${message}</p></div>`; }
 
+// Source: src/app/14-score-recovery.js
+// Recovery belongs to the signed-in administrator and never writes to the server.
+        const scoreRecoveryStore = (() => {
+            try {return window.TK7ScoreRecovery.create(localStorage);} catch {return window.TK7ScoreRecovery.create(null);}
+        })();
+        const activeScoreRecoveries = new Set();
+        let recoveryStorageWarning = false;
+        const recoveryKey = date => (currentUser?.id||'')+'|'+date;
+        function recoveryForDate(date) {
+            if (!canManage()||!currentUser?.id||activeScoreRecoveries.has(recoveryKey(date))) return null;
+            return scoreRecoveryStore.read(currentUser.id,date);
+        }
+        function saveScoreRecovery(date) {
+            if (!canManage()||!currentUser?.id||!appData[date]?.schedule) return;
+            activeScoreRecoveries.add(recoveryKey(date));
+            const pending=scoreWriter.snapshot(date), day=appData[date];
+            const desired=day.schedule.map(match=>({...match}));
+            for(const [key,draft] of scoreEdits) {
+                if(!key.startsWith(date+'#'))continue;
+                const index=Number(key.slice(date.length+1));
+                if(draft.original===JSON.stringify(day.schedule[index]))
+                    desired[index]={...desired[index],homeScore:draft.homeScore,awayScore:draft.awayScore};
+            }
+            if(!scoreRecoveryStore.save(currentUser.id,date,pending?.baseline||day.schedule,desired)&&!recoveryStorageWarning) {
+                recoveryStorageWarning=true;
+                showToast('เครื่องนี้เก็บคะแนนสำรองไม่ได้ กรุณาบันทึกก่อนปิดหน้า');
+            }
+        }
+        function renderScoreRecovery(date) {
+            const bar=document.getElementById('score-recovery');
+            if(!bar)return false;
+            const record=recoveryForDate(date);
+            bar.hidden=!record;
+            if(!record)return false;
+            const owner=currentUser.id;
+            bar.querySelector('[data-recovery-message]').textContent='พบคะแนนที่ยังไม่บันทึกในเครื่องนี้ · '+date;
+            const detail=bar.querySelector('[data-recovery-detail]');detail.textContent='';
+            const restore=bar.querySelector('[data-recovery-restore]');restore.disabled=false;
+            restore.onclick=async()=>{
+                if(owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
+                const user=owner;restore.disabled=true;
+                try {
+                    const {data:day,error}=await db.from('match_days').select('*').eq('match_date',date).maybeSingle();
+                    if(user!==currentUser?.id||date!==currentDateKey||!canManage())return;
+                    if(error)throw error;
+                    const result=scoreRecoveryStore.plan(record,day?.schedule);
+                    if(result.conflicts.length) {
+                        detail.textContent='ข้อมูลล่าสุดเปลี่ยนแล้ว จึงยังไม่กู้ทับ: '+result.conflicts.join(' · ');
+                        return;
+                    }
+                    appData[date]=day;
+                    activeScoreRecoveries.add(recoveryKey(date));
+                    for(const draft of result.drafts)scoreEdits.set(scoreEditKey(date,draft.index),draft);
+                    scoreRecoveryStore.remove(user,date);
+                    if(result.drafts.length)saveScoreRecovery(date);
+                    renderScoresPage(date);
+                    showToast(result.drafts.length?'กู้คะแนนแล้ว ตรวจผลและกดบันทึกแต่ละแมตช์':'คะแนนชุดนี้บันทึกบนเซิร์ฟเวอร์แล้ว');
+                }catch {detail.textContent='โหลดคะแนนล่าสุดไม่สำเร็จ คะแนนสำรองยังอยู่ กรุณาลองอีกครั้ง';}
+                finally {restore.disabled=false;}
+            };
+            bar.querySelector('[data-recovery-discard]').onclick=()=>{
+                if(owner!==currentUser?.id||date!==currentDateKey||!canManage())return;
+                if(!confirm('ลบคะแนนสำรองวันที่ '+date+' ในเครื่องนี้?'))return;
+                scoreRecoveryStore.remove(currentUser.id,date);
+                activeScoreRecoveries.add(recoveryKey(date));
+                renderScoresPage(date);
+            };
+            return true;
+        }
+
 // Source: src/app/14-scores.js
 // --- SECTION: SCORES ---
         const deferredScoreRefresh = new Set();
@@ -2166,9 +2245,10 @@
                 if (!canManage() || pendingPasswordRecovery) throw Error('ต้องเข้าสู่ระบบผู้ดูแลก่อนบันทึกคะแนน');
                 return window.TK7ScoreWriter.persist(db, input);
             },
-            onError: (error, date) => showScoreSaveStatus('คะแนนวันที่ '+date+' ยังไม่บันทึก: '+error.message),
+            onError: (error, date) => {saveScoreRecovery(date);showScoreSaveStatus('คะแนนวันที่ '+date+' ยังไม่บันทึก: '+error.message);},
             onSaved: (date, result) => {
                 if (appData[date]) appData[date].updated_at = result.updated_at;
+                saveScoreRecovery(date);
                 if (!scoreWriter.hasPending()) showScoreSaveStatus('');
                 if (!scoreWriter.hasPending(date) && deferredScoreRefresh.delete(date)) {
                     if (date === currentDateKey) loadDataForDate(date, {syncSetupDate:false});
@@ -2215,6 +2295,7 @@
         function queueScoreSave(date = currentDateKey, baseline) {
             const day = appData[date];
             scoreWriter.mark(date, day.schedule, day.updated_at, baseline);
+            saveScoreRecovery(date);
             showScoreSaveStatus('กำลังรอบันทึกคะแนน…');
         }
 
@@ -2223,6 +2304,7 @@
         }
 
         function renderScoresPage(date) {
+            const waitingForRecovery = renderScoreRecovery(date);
             const container = document.getElementById('scores-container');
             const dayData = appData[date];
             let staleDraft = false;
@@ -2241,7 +2323,7 @@
             }
             const svgMinus = `<svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>`, svgPlus = `<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>`;
             const { schedule, settings } = dayData, startTime = new Date(`${date}T${settings.startTime}`);
-            const isReadOnly = !canManage(), disabledAttr = isReadOnly ? 'disabled' : '';
+            const isReadOnly = !canManage() || waitingForRecovery, disabledAttr = isReadOnly ? 'disabled' : '';
             const html = schedule.map((rawMatch, index) => {
                 const match = {...rawMatch,homeScore:window.TK7MatchStats.score(rawMatch.homeScore),awayScore:window.TK7MatchStats.score(rawMatch.awayScore)};
                 const draft = !isReadOnly && scoreEditFor(date,index,rawMatch);
@@ -2270,6 +2352,7 @@
 
         function updateScore(index, team, value) {
             if (!canManage() || pendingPasswordRecovery) return;
+            if (recoveryForDate(currentDateKey)) return;
             const date = currentDateKey, dayData = appData[date];
             if (!dayData?.schedule) return;
             const idx = parseInt(index, 10);
@@ -2289,6 +2372,7 @@
             const key=scoreEditKey(date,index);
             if ((match.homeScore??null)===pair.homeScore&&(match.awayScore??null)===pair.awayScore) scoreEdits.delete(key);
             else scoreEdits.set(key,{...pair,original:JSON.stringify(match)});
+            saveScoreRecovery(date);
             patchMatchScoreCardUI(index);
         }
         function commitScore(index) {

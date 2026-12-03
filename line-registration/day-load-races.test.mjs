@@ -79,7 +79,7 @@ test('deleting a fixture compares the displayed revision and rejects conflicts',
 });
 test('day deletion waits for score writes, blocks duplicate clicks and uses the saved revision', async () => {
     const pending = deferred(), calls = [], drafts = new Map([['a#0',{}], ['b#0',{}]]);
-    const ctx = {canManage: () => true, confirm: () => true, alert: assert.fail,
+    const ctx = {currentUser:{id:'one'},scoreRecoveryStore:{remove(){}},canManage: () => true, confirm: () => true, alert: assert.fail,
         document: {getElementById: () => ({value:'a'})}, db:{}, appData:{a:{updated_at:'v1'}}, scoreEdits:drafts,
         flushScoreSave: async () => {await pending.promise; ctx.appData.a.updated_at='v2'; return true;},
         window:{TK7ScoreWriter:{deleteFixture: async (_, args) => calls.push(args)}}, showToast() {}, loadInitialData: async () => {}};

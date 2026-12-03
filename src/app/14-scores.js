@@ -30,9 +30,10 @@
                 if (!canManage() || pendingPasswordRecovery) throw Error('ต้องเข้าสู่ระบบผู้ดูแลก่อนบันทึกคะแนน');
                 return window.TK7ScoreWriter.persist(db, input);
             },
-            onError: (error, date) => showScoreSaveStatus('คะแนนวันที่ '+date+' ยังไม่บันทึก: '+error.message),
+            onError: (error, date) => {saveScoreRecovery(date);showScoreSaveStatus('คะแนนวันที่ '+date+' ยังไม่บันทึก: '+error.message);},
             onSaved: (date, result) => {
                 if (appData[date]) appData[date].updated_at = result.updated_at;
+                saveScoreRecovery(date);
                 if (!scoreWriter.hasPending()) showScoreSaveStatus('');
                 if (!scoreWriter.hasPending(date) && deferredScoreRefresh.delete(date)) {
                     if (date === currentDateKey) loadDataForDate(date, {syncSetupDate:false});
@@ -79,6 +80,7 @@
         function queueScoreSave(date = currentDateKey, baseline) {
             const day = appData[date];
             scoreWriter.mark(date, day.schedule, day.updated_at, baseline);
+            saveScoreRecovery(date);
             showScoreSaveStatus('กำลังรอบันทึกคะแนน…');
         }
 
@@ -87,6 +89,7 @@
         }
 
         function renderScoresPage(date) {
+            const waitingForRecovery = renderScoreRecovery(date);
             const container = document.getElementById('scores-container');
             const dayData = appData[date];
             let staleDraft = false;
@@ -105,7 +108,7 @@
             }
             const svgMinus = `<svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>`, svgPlus = `<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>`;
             const { schedule, settings } = dayData, startTime = new Date(`${date}T${settings.startTime}`);
-            const isReadOnly = !canManage(), disabledAttr = isReadOnly ? 'disabled' : '';
+            const isReadOnly = !canManage() || waitingForRecovery, disabledAttr = isReadOnly ? 'disabled' : '';
             const html = schedule.map((rawMatch, index) => {
                 const match = {...rawMatch,homeScore:window.TK7MatchStats.score(rawMatch.homeScore),awayScore:window.TK7MatchStats.score(rawMatch.awayScore)};
                 const draft = !isReadOnly && scoreEditFor(date,index,rawMatch);
@@ -134,6 +137,7 @@
 
         function updateScore(index, team, value) {
             if (!canManage() || pendingPasswordRecovery) return;
+            if (recoveryForDate(currentDateKey)) return;
             const date = currentDateKey, dayData = appData[date];
             if (!dayData?.schedule) return;
             const idx = parseInt(index, 10);
@@ -153,6 +157,7 @@
             const key=scoreEditKey(date,index);
             if ((match.homeScore??null)===pair.homeScore&&(match.awayScore??null)===pair.awayScore) scoreEdits.delete(key);
             else scoreEdits.set(key,{...pair,original:JSON.stringify(match)});
+            saveScoreRecovery(date);
             patchMatchScoreCardUI(index);
         }
         function commitScore(index) {

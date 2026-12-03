@@ -17,6 +17,7 @@ src/app/                         ต้นฉบับแอปหลัก แ�
   11-setup.js                    ฟอร์มสร้างตารางและตั้งค่าทีม
   12-share-export.js             เตรียมภาพและแชร์
   13-realtime.js                 ข้อมูลสดและการโหลดวันแข่ง
+  14-score-recovery.js           แสดงและกู้คะแนนสำรองเฉพาะบัญชี/วันในเครื่อง
   14-scores.js                   ฟอร์มคะแนนและตารางคะแนน
   15-templates.js                จัดการรูปแบบการแข่งขัน
   16-password-reset.js           บันทึกรหัสผ่านใหม่
@@ -37,6 +38,7 @@ src/registration-admin/          ต้นฉบับส่วนจัดก�
   10-events.js                   การบันทึก การเปลี่ยนสี และ event handlers
 
 js/score-writer.js               คิวบันทึกคะแนนและตรวจรุ่นข้อมูลก่อนเขียน/ลบ
+js/score-recovery.js             สำรองคะแนนใน localStorage สูงสุด 7 วัน ไม่เก็บชื่อผู้เล่น/โทเคน
 js/match-stats.js                ตรวจตัวเลขและคำนวณสถิติ
 js/lineup-tactics.js             ลากตำแหน่ง วาดทางวิ่ง และเล่นแผน
 js/lineup-path.js                เส้นทางและการเคลื่อนไหว

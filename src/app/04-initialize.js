@@ -63,6 +63,10 @@
             contentContainer.addEventListener('change', event => {
                 if (event.target.matches('.score-input')) updateScoreFromInput(event.target);
             });
+            contentContainer.addEventListener('input', event => {
+                if(event.target.matches('.score-input')&&(/^\d+$/.test(event.target.value)||event.target.value===''))
+                    updateScoreFromInput(event.target);
+            });
             
             // ลิงก์รีเซ็ตรหัสหมดอายุ/ใช้แล้ว → แจ้งชัด ๆ แทนการเงียบ
             if (handleAuthRedirectError()) {
@@ -84,6 +88,7 @@
             db.auth.onAuthStateChange((event, session) => {
                 const sequence = ++authRefreshSequence;
                 if (event === 'PASSWORD_RECOVERY') {
+                    if(currentUser?.id!==session?.user?.id){scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();}
                     currentUser = session ? session.user : null;
                     openResetPasswordModal();
                     return;
@@ -91,7 +96,7 @@
                 const prevId = currentUser?.id || null;
                 currentUser = session ? session.user : null;
                 const nextId = currentUser?.id || null;
-                if (prevId !== nextId) { userProfile = null; refreshAuthUI(); }
+                if (prevId !== nextId) { scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();userProfile = null; refreshAuthUI(); }
                 setTimeout(async () => {
                     if (sequence !== authRefreshSequence) return;
                     try {

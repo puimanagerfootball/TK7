@@ -42,7 +42,7 @@ test('score controls stage 3–1 and commit only the confirmed 3–2',()=>{
  let confirmed=false;
  const day={schedule:[{home:'green',away:'blue',homeScore:3,awayScore:0}]};
  const context={currentDateKey:date,appData:{[date]:day},canManage:()=>true,pendingPasswordRecovery:false,
-  patchMatchScoreCardUI(){},scheduleLeaderboardRefresh(){},confirm:()=>confirmed,queueScoreSave:()=>writes.push(day.schedule[0].awayScore)};
+  patchMatchScoreCardUI(){},saveScoreRecovery(){},recoveryForDate:()=>null,scheduleLeaderboardRefresh(){},confirm:()=>confirmed,queueScoreSave:()=>writes.push(day.schedule[0].awayScore)};
  vm.createContext(context);
  vm.runInContext(between('        const scoreEdits =','        const SCORE_SAVE_DEBOUNCE_MS')+between('        function updateScore(index','        function calculateLeaderboard('),context);
  const plus={dataset:{index:'0',team:'away',op:'1'}};
@@ -114,7 +114,7 @@ test('a late profile response cannot restore the previous account after sign out
  const old=context.loadUserProfile();context.currentUser=null;await context.loadUserProfile();resolve({data:{id:'one',role:'superadmin',status:'approved'}});await old;assert.equal(context.userProfile,null);
 });
 test('Auth callback returns before starting any database refresh',async()=>{
- let callback;const timers=[],reads=[];const context={db:{auth:{onAuthStateChange:fn=>callback=fn}},currentUser:null,userProfile:null,pendingPasswordRecovery:false,loginModal:{style:{}},refreshAuthUI(){},openResetPasswordModal(){},refreshUserAccess:async()=>reads.push('profile'),loadInitialData:async()=>reads.push('data'),showToast(){},setTimeout:fn=>timers.push(fn)};
+ let callback;const timers=[],reads=[];const context={db:{auth:{onAuthStateChange:fn=>callback=fn}},scoreWriter:{discard(){}},scoreEdits:new Map(),activeScoreRecoveries:new Set(),currentUser:null,userProfile:null,pendingPasswordRecovery:false,loginModal:{style:{}},refreshAuthUI(){},openResetPasswordModal(){},refreshUserAccess:async()=>reads.push('profile'),loadInitialData:async()=>reads.push('data'),showToast(){},setTimeout:fn=>timers.push(fn)};
  vm.createContext(context);vm.runInContext(between('            let authRefreshSequence = 0;','            listenToRealtimeChanges();'),context);assert.equal(callback('SIGNED_IN',{user:{id:'one'}}),undefined);assert.equal(reads.length,0);await timers[0]();assert.deepEqual(reads,['profile','data']);
 });
 test('retired preview and legacy signup modals are absent',()=>{

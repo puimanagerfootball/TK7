@@ -111,11 +111,14 @@
             if (!canManage()) return alert('ต้องเป็นผู้ดูแลที่อนุมัติแล้วเท่านั้น');
             if (deletingDay) return;
             const dateToDelete = document.getElementById('schedule-date-selector').value;
+            const ownerId=currentUser?.id;
             if (!dateToDelete || !confirm('คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลของวันที่ '+dateToDelete+' ทั้งหมด?')) return;
             deletingDay = true;
             try {
                 if (!await flushScoreSave(dateToDelete)) return;
+                if(ownerId!==currentUser?.id)return;
                 await window.TK7ScoreWriter.deleteFixture(db, {date: dateToDelete, version: appData[dateToDelete]?.updated_at});
+                scoreRecoveryStore.remove(ownerId,dateToDelete);
                 delete appData[dateToDelete];
                 for (const key of scoreEdits.keys()) if (key.startsWith(dateToDelete+'#')) scoreEdits.delete(key);
                 showToast('ลบข้อมูลเรียบร้อยแล้ว');

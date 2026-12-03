@@ -45,6 +45,7 @@
         async function handleLogout() {
             if (!await flushScoreSave() || scoreEdits.size) {
                 if (!confirm('คะแนนยังไม่บันทึก ต้องการออกจากระบบและยกเลิกคะแนนที่แก้ในเครื่องหรือไม่?')) return;
+                scoreRecoveryStore.clearUser(currentUser?.id);
                 scoreWriter.discard();
                 scoreEdits.clear();
                 showScoreSaveStatus('');

@@ -32,7 +32,7 @@ async persist(db,{date,schedule,version,baseline}){
  return data;
 },
 create({save,onError=()=>{},onSaved=()=>{},delay=500,setTimer=setTimeout,clearTimer=clearTimeout}){
- const drafts=new Map(),queued=new Set(),saving=new Set();let timer=null,chain=Promise.resolve();
+ const drafts=new Map(),queued=new Set(),saving=new Set();let timer=null,chain=Promise.resolve(),generation=0;
  const clone=value=>JSON.parse(JSON.stringify(value));
  function mark(date,schedule,version,baseline){
   const previous=drafts.get(date);
@@ -45,16 +45,19 @@ create({save,onError=()=>{},onSaved=()=>{},delay=500,setTimer=setTimeout,clearTi
   for(const key of date?[date]:[...drafts.keys()]){
    if(!drafts.has(key)||queued.has(key)||(automatic&&drafts.get(key).failed))continue;
    queued.add(key);
+   const epoch=generation;
    chain=chain.then(async()=>{
+    if(epoch!==generation){queued.delete(key);return;}
     const draft=drafts.get(key);if(!draft){queued.delete(key);return;}
     const revision=draft.revision;saving.add(key);
     try{
      const result=await save({date:key,schedule:clone(draft.schedule),version:draft.version,baseline:clone(draft.baseline)});
+     if(epoch!==generation)return;
      const current=drafts.get(key);
      if(current?.revision===revision)drafts.delete(key);
      else if(current){current.version=result.updated_at;current.baseline=clone(draft.schedule);}
      onSaved(key,result);
-    }catch(error){const current=drafts.get(key);if(current)current.failed=true;onError(error,key);}
+    }catch(error){if(epoch!==generation)return;const current=drafts.get(key);if(current)current.failed=true;onError(error,key);}
     finally{saving.delete(key);queued.delete(key);}
    }).catch(error=>{saving.delete(key);queued.delete(key);const current=drafts.get(key);if(current)current.failed=true;onError(error,key)});
   }
@@ -64,6 +67,6 @@ create({save,onError=()=>{},onSaved=()=>{},delay=500,setTimer=setTimeout,clearTi
    return ![...drafts.keys()].some(key=>!date||key===date);
   });
  }
- function discard(){clearTimer(timer);timer=null;drafts.clear();}
- return {mark,flush,discard,hasPending:date=>date?drafts.has(date):drafts.size>0,isSaving:date=>date?saving.has(date):saving.size>0};
+ function discard(){generation++;clearTimer(timer);timer=null;drafts.clear();}
+ return {mark,flush,discard,snapshot:date=>drafts.has(date)?clone(drafts.get(date)):null,hasPending:date=>date?drafts.has(date):drafts.size>0,isSaving:date=>date?saving.has(date):saving.size>0};
 }};
