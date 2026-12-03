@@ -108,6 +108,7 @@
             }
             if (currentDateKey) renderAllPagesForDate(currentDateKey);
             const venueButton=document.getElementById('venue-manager-btn');if(venueButton)venueButton.hidden=!canConfigureVenue();
+            const platformButton=document.getElementById('platform-admin-btn');if(platformButton)platformButton.hidden=!isSuperAdmin();
         }
 
         async function claimSuperadmin() {

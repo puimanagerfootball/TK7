@@ -12,12 +12,17 @@
         function renderVenueControls() {
             const root=document.getElementById('venue-controls');if(!root)return;
             root.hidden=false;
+            document.getElementById('venue-toolbar').hidden=false;
+            document.getElementById('platform-admin-btn').hidden=!isSuperAdmin();
             const picker=document.getElementById('venue-select');picker.replaceChildren();
             const choices=venueCatalog.filter(v=>v.isVisible||v.id===currentVenue.id||isSuperAdmin());
             for(const venue of choices){const option=document.createElement('option');option.value=venue.id;option.textContent=venue.name;picker.append(option);}
             picker.value=currentVenue.id;picker.hidden=choices.length<=1;picker.disabled=changingVenue;
             const label=document.getElementById('venue-name');label.textContent=currentVenue.name;label.title=currentVenue.name;label.hidden=choices.length>1;
             const map=document.getElementById('venue-map');map.href=currentVenue.mapUrl;
+            const logo=document.getElementById('venue-logo'),fallback=root.querySelector('.venue-pitch-icon'),logoUrl=window.TK7Venue.logoUrl(currentVenue);
+            logo.onerror=null;logo.hidden=!logoUrl;fallback.toggleAttribute('hidden',!!logoUrl);
+            if(logoUrl){logo.src=logoUrl;logo.onerror=()=>{if(logo.getAttribute('src')===logoUrl){logo.hidden=true;fallback.removeAttribute('hidden');}};}else logo.removeAttribute('src');
             document.getElementById('venue-manager-btn').hidden=!canConfigureVenue();
             document.getElementById('my-account-btn').hidden=!currentUser||canConfigureVenue();
         }

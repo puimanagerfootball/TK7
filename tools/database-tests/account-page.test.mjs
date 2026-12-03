@@ -6,9 +6,9 @@ const root=new URL('../../',import.meta.url),uid='11111111-1111-4111-8111-111111
 const org={id:'org-owner',name:'Owner Club',status:'active',plan_name:'Starter',max_venues:2,max_admins:5,expires_at:null,updated_at:'2026-12-03T10:00:00.123456Z'};
 const venue={id:'venue-a',organization_id:org.id,name:'สนาม A',map_url:'https://maps.app.goo.gl/a',default_start_time:'20:15:00',default_minutes:8,default_teams:['green','red'],is_primary:true,is_visible:true,updated_at:'2026-12-03T10:00:00.123456Z'};
 const wait=async p=>{for(let i=0;i<100;i++){if(p())return;await new Promise(r=>setTimeout(r,5));}throw Error('Account page did not reach expected state');};
-async function page({platform=false,organization=org,venues=[venue],admins=[],signedIn=true,gate=null,users=[]}={}){
+async function page({platform=false,organization=org,venues=[venue],admins=[],signedIn=true,gate=null,users=[],view=''}={}){
  const errors=[],calls=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
- const dom=new JSDOM(fs.readFileSync(new URL('account.html',root),'utf8'),{url:'https://example.test/TK7/account.html',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc}),w=dom.window;
+ const dom=new JSDOM(fs.readFileSync(new URL('account.html',root),'utf8'),{url:'https://example.test/TK7/account.html'+view,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc}),w=dom.window;
  const state={platform_admin:platform,organizations:organization?[structuredClone(organization)]:[],venues:structuredClone(venues),admins:structuredClone(admins)};
  w.confirm=()=>true;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
  const from=()=>{const query={select:()=>query,eq:()=>query,maybeSingle:async()=>({data:{id:uid}}),order:async()=>{calls.push({name:'profiles.list'});return{data:structuredClone(users)};},update:payload=>{const filters=[];const write={eq:(key,value)=>{filters.push([key,value]);return write;},select:async()=>{calls.push({name:'profiles.update',payload,filters});const user=users.find(u=>filters.every(([key,value])=>u[key]===value));if(user)Object.assign(user,payload);return{data:user?[{id:user.id}]:[]};}};return write;}};return query;};
@@ -18,12 +18,12 @@ async function page({platform=false,organization=org,venues=[venue],admins=[],si
   if(name==='tk7_platform_accounts')return{data:[{...org,owner_email:'owner@example.invalid',owner_name:'Owner',venue_count:1,admin_count:0}]};
   if(name==='tk7_request_organization'){state.organizations=[{...org,status:'pending',name:args.p_name}];return{data:state.organizations[0]};}
   if(name==='tk7_save_owned_venue'){
-   const value={...venue,id:args.p_id,name:args.p_name,map_url:args.p_map_url,is_primary:args.p_primary,is_visible:args.p_visible,default_teams:args.p_teams,default_minutes:args.p_minutes,default_start_time:args.p_start_time};if(value.is_primary)state.venues.forEach(v=>v.is_primary=false);const i=state.venues.findIndex(v=>v.id===value.id);if(i<0)state.venues.push(value);else state.venues[i]=value;return{data:value};
+   const value={...venue,id:args.p_id,logo_path:args.p_logo_path,name:args.p_name,map_url:args.p_map_url,is_primary:args.p_primary,is_visible:args.p_visible,default_teams:args.p_teams,default_minutes:args.p_minutes,default_start_time:args.p_start_time};if(value.is_primary)state.venues.forEach(v=>v.is_primary=false);const i=state.venues.findIndex(v=>v.id===value.id);if(i<0)state.venues.push(value);else state.venues[i]=value;return{data:value};
   }
   if(name==='tk7_assign_venue_admin')return{data:null};if(name==='tk7_set_subscription')return{data:{}};
   throw Error('Unexpected RPC '+name);
  }})};
- w.eval(fs.readFileSync(new URL('line-registration/venue.js',root),'utf8'));w.eval(fs.readFileSync(new URL('js/account.js',root),'utf8'));await wait(()=>signedIn?calls.some(c=>c.name==='tk7_my_account')&&!w.document.querySelector('#owner-view').hidden:!w.document.querySelector('#signed-out').hidden);
+ w.eval(fs.readFileSync(new URL('line-registration/venue.js',root),'utf8'));w.eval(fs.readFileSync(new URL('js/account.js',root),'utf8'));await wait(()=>signedIn?calls.some(c=>c.name==='tk7_my_account')&&(!w.document.querySelector('#owner-view').hidden||!w.document.querySelector('#platform-view').hidden):!w.document.querySelector('#signed-out').hidden);
  return{w,state,calls,errors,close:()=>w.close()};
 }
 test('new accounts can request a workspace and then see pending approval without venue controls',async()=>{
@@ -60,4 +60,12 @@ test('platform user controls load only when expanded, escape names and never mod
 });
 test('a venue owner cannot trigger the platform user list even through a synthetic toggle',async()=>{
  const p=await page();try{p.w.document.querySelector('#platform-users').open=true;await new Promise(r=>setTimeout(r,20));assert.equal(p.calls.some(c=>c.name==='profiles.list'),false);}finally{p.close();}
+});
+
+test('direct platform link opens the platform tab only for platform admins',async()=>{
+ const admin=await page({platform:true,view:'?view=platform'});try{await wait(()=>!admin.w.document.querySelector('#platform-view').hidden);assert.equal(admin.w.document.querySelector('#owner-view').hidden,true);assert.deepEqual(admin.errors,[]);}finally{admin.close();}
+ const owner=await page({view:'?view=platform'});try{assert.equal(owner.w.document.querySelector('#platform-view').hidden,true);assert.equal(owner.w.document.querySelector('#owner-view').hidden,false);}finally{owner.close();}
+});
+test('venue editor saves a prepared PNG and invalid reselection clears the previous pending image',async()=>{
+ const p=await page();try{const d=p.w.document;let invalid=false;const uploaded=[];p.w.URL.createObjectURL=()=> 'blob:preview';p.w.URL.revokeObjectURL=()=>{};p.w.TK7VenueLogo={prepare:async()=>{if(invalid)throw Error('Invalid PNG');return new p.w.Blob(['png'],{type:'image/png'});},upload:async(db,org,id,blob)=>{uploaded.push({org,id,blob});return org+'/'+id+'/11111111-1111-4111-8111-111111111111.png';},cleanup:async()=>{}};d.querySelector('.venue-edit').click();const input=d.querySelector('#venue-logo-file');Object.defineProperty(input,'files',{value:[{name:'logo.png'}],configurable:true});input.dispatchEvent(new p.w.Event('change'));await wait(()=>d.querySelector('#venue-logo-status').textContent.includes('พร้อม'));invalid=true;input.dispatchEvent(new p.w.Event('change'));await wait(()=>d.querySelector('#venue-logo-status').textContent.includes('Invalid'));d.querySelector('#venue-form').dispatchEvent(new p.w.Event('submit',{cancelable:true}));await wait(()=>p.calls.some(c=>c.name==='tk7_save_owned_venue'));assert.equal(uploaded.length,0);assert.equal(p.calls.find(c=>c.name==='tk7_save_owned_venue').args.p_logo_path,null);await wait(()=>!d.querySelector('#venue-dialog').open);invalid=false;d.querySelector('.venue-edit').click();input.dispatchEvent(new p.w.Event('change'));await wait(()=>d.querySelector('#venue-logo-status').textContent.includes('พร้อม'));d.querySelector('#venue-form').dispatchEvent(new p.w.Event('submit',{cancelable:true}));await wait(()=>uploaded.length===1);await wait(()=>!d.querySelector('#venue-dialog').open);assert.match(p.calls.filter(c=>c.name==='tk7_save_owned_venue').at(-1).args.p_logo_path,/^org-owner\/venue-a\//);assert.deepEqual(p.errors,[]);}finally{p.close();}
 });

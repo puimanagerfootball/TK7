@@ -49,6 +49,10 @@ async function setup(actual=false){
 async function apply(db,user,name){await login(db,user);return (await rows(db,'select public.tk7_request_organization($1) result',[name]))[0].result;}
 async function approve(db,org,venues=2,admins=2){await login(db,platform);return (await rows(db,"select public.tk7_set_subscription($1,'active','Starter',$2,$3,now()+interval '30 days',$4) result",[org.id,venues,admins,org.updated_at]))[0].result;}
 async function venue(db,user,org,id){await login(db,user);return (await rows(db,"select public.tk7_save_owned_venue($1,$2,$2,'https://maps.app.goo.gl/test','20:15',8,true,false,array['green','red'],null,null) result",[org.id,id]))[0].result;}
+async function logoDatabase(){const db=await setup(true);await db.exec('create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[])');await db.transaction(tx=>tx.exec(read('20261203105234_venue_png_logos.sql')));return db;}
+const logoName='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png';
+async function putLogo(db,path){await rows(db,"insert into storage.objects(bucket_id,name) values('tk7-venue-logos',$1)",[path]);}
+async function saveLogo(db,org,v,path,version=v.updated_at){return(await rows(db,'select public.tk7_save_owned_venue($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) result',[org.id,v.id,v.name,v.map_url,v.default_start_time,v.default_minutes,v.is_visible,v.is_primary,v.default_teams,v.default_template_id||null,version,path]))[0].result;}
 test('applications are pending and only platform admin can activate a subscription',async()=>{
  const db=await setup();try{const o=await apply(db,alice,'Alice Club');assert.equal(o.status,'pending');
  await assert.rejects(venue(db,alice,o,'alice-a'),/Owner required/);
@@ -137,5 +141,28 @@ test('internal ownership, subscription and session assertion functions are not c
  }
  await login(db,null);await assert.rejects(rows(db,"select tk7_private.owns_organization('tk7')"),/permission denied/);
  await login(db,alice);await assert.rejects(rows(db,"select tk7_private.assert_session_admin(gen_random_uuid())"),/permission denied/);
+ }finally{await db.close();}
+});
+test('PNG logos can be uploaded for a new owned venue while assigned staff and other owners are denied',async()=>{
+ const db=await logoDatabase();try{const a=await approve(db,await apply(db,alice,'A'));await login(db,alice);const path=a.id+'/alice-new/'+logoName;await putLogo(db,path);
+ const v=await saveLogo(db,a,{id:'alice-new',name:'New',map_url:'https://maps.app.goo.gl/new',default_start_time:'20:15',default_minutes:8,is_visible:true,is_primary:true,default_teams:['green','red']},path,null);assert.equal(v.logo_path,path);
+ await rows(db,"select public.tk7_assign_venue_admin('alice-new','staff@test.invalid')");await login(db,staff,'alice-new');await assert.rejects(putLogo(db,a.id+'/alice-new/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.png'),/row-level security/);await assert.rejects(saveLogo(db,a,v,null),/Owner required/);
+ await login(db,bob);await assert.rejects(putLogo(db,a.id+'/alice-new/cccccccc-cccc-4ccc-8ccc-cccccccccccc.png'),/row-level security/);
+ await login(db,null);const catalog=(await rows(db,"select public.tk7_venue_catalog('alice-new') result"))[0].result;assert.equal(catalog[0].logo_path,path);
+ }finally{await db.close();}
+});
+test('current logos survive failed cleanup, stale saves and replayed creation responses',async()=>{
+ const db=await logoDatabase();try{const a=await approve(db,await apply(db,alice,'A'));const v=await venue(db,alice,a,'alice-a'),path=a.id+'/alice-a/'+logoName;await putLogo(db,path);const saved=await saveLogo(db,a,v,path);
+ assert.equal((await rows(db,"delete from storage.objects where name=$1 returning name",[path])).length,0);
+ const other=a.id+'/alice-a/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.png';await putLogo(db,other);await assert.rejects(saveLogo(db,a,saved,other,v.updated_at),/Venue changed/);
+ await assert.rejects(saveLogo(db,a,saved,other,null),/Venue changed/);
+ const repeated=await saveLogo(db,a,saved,path,null);assert.equal(repeated.logo_path,path);
+ const replaced=await saveLogo(db,a,saved,other);assert.equal(replaced.logo_path,other);assert.equal((await rows(db,'delete from storage.objects where name=$1 returning name',[path])).length,1);assert.equal((await rows(db,'delete from storage.objects where name=$1 returning name',[other])).length,0);
+ }finally{await db.close();}
+});
+test('logo saves require an uploaded PNG in the same organization and venue',async()=>{
+ const db=await logoDatabase();try{const a=await approve(db,await apply(db,alice,'A')),v=await venue(db,alice,a,'alice-a');await assert.rejects(saveLogo(db,a,v,a.id+'/alice-a/'+logoName),/Uploaded PNG/);await assert.rejects(saveLogo(db,a,v,'https://evil.test/logo.png'),/Uploaded PNG/);
+ await login(db,null);assert.equal((await rows(db,"select has_function_privilege('anon','tk7_private.can_write_venue_logo(text)','execute') allowed"))[0].allowed,false);
+ await db.exec('reset role');const bucket=(await rows(db,"select * from storage.buckets where id='tk7-venue-logos'"))[0];assert.equal(bucket.public,true);assert.deepEqual(bucket.allowed_mime_types,['image/png']);assert.equal(Number(bucket.file_size_limit),2097152);
  }finally{await db.close();}
 });
