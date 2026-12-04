@@ -121,3 +121,15 @@
 .profile-avatar-upload input{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}.profile-avatar-upload:focus-within{outline:2px solid #e1a34b;outline-offset:2px}
 #app .app-topbar #auth-section #profile-avatar-remove{min-width:30px;width:30px;height:30px;min-height:30px;padding:5px;border:0;border-radius:7px;background:#fae5df;color:#a43c32;box-shadow:none}
 #profile-avatar-status{width:100%;font-size:10px;line-height:1.5;color:#61755d;overflow-wrap:anywhere}
+
+/* Solid command colours and centered account content. */
+#app .app-topbar .venue-tools #venue-map{background:#2176ad;color:#fff;border-color:#3688bb}
+#app .app-topbar .venue-tools .venue-account-action{background:#388347;color:#fff;border-color:#4c9659}
+#app .app-topbar .platform-admin-button{background:#b96c17;color:#fff;border-color:#d0842b}
+#app .compact-account>summary{background:#7352a4;color:#fff;border-color:#8765b8}#app .compact-account[open]>summary{background:#63418f;border-color:#a886d3}
+#app .app-topbar .venue-tools #venue-map:hover{background:#1c6597}#app .app-topbar .venue-tools .venue-account-action:hover{background:#2e713c}#app .app-topbar .platform-admin-button:hover{background:#a65c0e}
+#app .app-topbar #auth-section .auth-meta{align-items:center;text-align:center}#app .app-topbar #auth-section #user-info{text-align:center}
+#app .app-topbar #auth-section .profile-avatar-editor{justify-content:center;text-align:center}#profile-avatar-status{text-align:center}
+#app .app-topbar #auth-section .auth-user-controls>:is(button,.tk7-privacy-button){align-items:center;justify-content:center;text-align:center}
+#app .app-topbar #auth-section .tk7-auth-label{align-items:center;justify-content:center}#app .app-topbar #auth-section .tk7-privacy-icon{display:inline-flex;align-items:center;justify-content:center}
+.profile-avatar-upload{background:#327a4d;border-color:#28673f;color:#fff}#app .app-topbar #auth-section #profile-avatar-remove{display:inline-flex;align-items:center;justify-content:center;background:#bf3e40;color:#fff}
