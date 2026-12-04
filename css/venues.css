@@ -107,3 +107,17 @@
 #app .app-topbar #auth-section .auth-user-controls{padding-top:9px;gap:6px}
 #app .app-topbar #auth-section .auth-user-controls>:is(button,.tk7-privacy-button){min-height:34px;height:auto;padding:7px 10px;border-radius:8px;font-size:12px;line-height:1.4}
 #app .app-topbar #auth-section .tk7-auth-label{gap:7px}#app .app-topbar #auth-section .tk7-icon,#app .app-topbar #auth-section .tk7-privacy-icon{width:16px;height:16px;font-size:16px;flex:none}
+
+/* Four equal icon controls, each with a distinct pitch-friendly tone. */
+#app .app-topbar .venue-tools a,#app .app-topbar .venue-tools button,#app .app-topbar .platform-admin-button,#app .compact-account>summary{box-sizing:border-box;width:38px;height:38px;min-width:38px;min-height:38px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:11px;gap:0;border:1px solid #ffffff35;box-shadow:none;flex:none}
+#app .app-topbar .venue-tools #venue-map{background:#cce8f5;color:#215d7a;border-color:#bbdbec}#app .app-topbar .venue-tools .venue-account-action{background:#dceccf;color:#365e34;border-color:#c6ddb6}#app .app-topbar .platform-admin-button{background:#f1b35e;color:#4c361c;border-color:#e5a64e}#app .compact-account>summary{background:#e8e2f3;color:#604789;border-color:#d8cce9}
+#app .compact-account .account-avatar{width:28px;height:28px;display:grid;place-items:center;background:transparent;color:inherit;font-size:15px}#app .compact-account .account-summary-copy,#app .compact-account .account-menu-chevron{display:none}
+#app .compact-account[open]>summary{background:#d8ccec;border-color:#c0abdc}#app .app-topbar .venue-tools #venue-map:hover{background:#e0f1fa}#app .app-topbar .venue-tools .venue-account-action:hover{background:#edf6e6}
+#app .app-topbar .venue-tools .tk7-icon,#app .app-topbar .platform-admin-button .tk7-icon,#app .app-topbar .venue-tools svg,#app .app-topbar .platform-admin-button svg{width:20px;height:20px;font-size:20px;display:block;margin:0}
+
+.account-avatar-image{width:28px;height:28px;object-fit:cover;border-radius:8px;display:block;flex:none}.account-avatar-image[hidden],#account-avatar[hidden],.profile-avatar-editor[hidden],#profile-avatar-remove[hidden]{display:none!important}
+#app .app-topbar #auth-section .profile-avatar-editor{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:9px 3px;border-bottom:1px solid #dce6d4}
+.profile-avatar-upload{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 8px;border:1px solid #bfd5b5;border-radius:7px;background:#e7f0df;color:#2b5a3c;cursor:pointer;font-size:12px}
+.profile-avatar-upload input{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}.profile-avatar-upload:focus-within{outline:2px solid #e1a34b;outline-offset:2px}
+#app .app-topbar #auth-section #profile-avatar-remove{min-width:30px;width:30px;height:30px;min-height:30px;padding:5px;border:0;border-radius:7px;background:#fae5df;color:#a43c32;box-shadow:none}
+#profile-avatar-status{width:100%;font-size:10px;line-height:1.5;color:#61755d;overflow-wrap:anywhere}

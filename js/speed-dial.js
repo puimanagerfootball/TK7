@@ -3,7 +3,7 @@ globalThis.TK7SpeedDial = (() => {
     let sequence = 0;
     function placement({ viewportWidth, viewportHeight, bottom = viewportHeight, anchor, height }) {
         const gap = 12;
-        const width = Math.min(viewportWidth <= 600 ? 360 : 300, viewportWidth - gap * 2);
+        const width = Math.min(260, viewportWidth - gap * 2);
         const above = Math.max(0, anchor.top - gap * 2);
         const below = Math.max(0, bottom - anchor.bottom - gap * 2);
         const opensBelow = height <= below || (height > above && below >= above);
@@ -53,10 +53,7 @@ globalThis.TK7SpeedDial = (() => {
         caption.className = 'speed-dial-caption';
         const captionText=document.createElement('span');
         captionText.className='speed-dial-caption-text';
-        const words=label==='เปิด–ปิดลงทะเบียน'?['เปิด–ปิด','ลงทะเบียน']:label==='แชร์และนำเข้า'?['แชร์และ','นำเข้า']:null;
-        if(words){
-            for(const word of words){const part=document.createElement('span');part.className='speed-dial-word';part.textContent=word;captionText.append(part);}
-        }else captionText.textContent=label;
+        captionText.textContent=label;
         caption.append(captionText);
         const groupIcon=label==='เปิด–ปิดลงทะเบียน'?'unlock':label==='แชร์และนำเข้า'?'share':null;
         if(groupIcon){

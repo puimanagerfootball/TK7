@@ -9,7 +9,7 @@ const venueA={id:'tk7',name:'TK7 Stadium',map_url:'https://maps.app.goo.gl/venue
 const venueB={id:'venue-b',name:'สนาม B',map_url:'https://maps.app.goo.gl/venue-b',default_start_time:'19:00',default_minutes:10,is_primary:false,is_visible:true,updated_at:'2026-12-03T12:00:00.123456+00:00'};
 const date='2026-12-04',uid='11111111-1111-4111-8111-111111111111';
 const wait=async predicate=>{for(let i=0;i<150;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('Page did not reach expected state');};
-async function page({search='',primary='tk7',signedIn=true,role='superadmin',defaults={}}={}){
+async function page({search='',primary='tk7',signedIn=true,role='superadmin',defaults={},avatarPath=null}={}){
  const errors=[],calls=[],catalog=[{...venueA,...defaults,is_primary:primary==='tk7'},{...venueB,is_primary:primary==='venue-b'}];
  const virtualConsole=new VirtualConsole();virtualConsole.on('jsdomError',error=>errors.push(error.message));virtualConsole.on('error',(...args)=>errors.push(args.join(' ')));
  const dom=new JSDOM(fs.readFileSync(root+'/index.html','utf8'),{url:'https://puimanagerfootball.github.io/TK7/'+search,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
@@ -24,7 +24,7 @@ async function page({search='',primary='tk7',signedIn=true,role='superadmin',def
   calls.push({path:u.pathname,params:u.searchParams,headers,method,body});
   const json=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
   if(u.pathname.endsWith('/tk7_venues'))return json(catalog);
-  if(u.pathname.endsWith('/profiles'))return json([{id:uid,display_name:'Test admin',role,status:'approved'}]);
+  if(u.pathname.endsWith('/profiles'))return json([{id:uid,display_name:'Test admin',role,status:'approved',avatar_path:avatarPath}]);
   if(u.pathname.includes('/rpc/')){
    const name=u.pathname.split('/').pop();
    if(name==='superadmin_exists')return json(true);
@@ -126,3 +126,5 @@ test('approved admins cannot use venue settings or save default settings',async(
 });
 
 test('single-row header keeps identity in a closed account menu with keyboard and outside-click dismissal',async()=>{const p=await page();try{const d=p.w.document,menu=d.querySelector('#account-menu'),trigger=d.querySelector('#account-menu-trigger');await wait(()=>d.querySelector('#account-short-role').textContent==='ผู้ดูแล');assert.equal(menu.open,false);assert.equal(menu.querySelector('#auth-section')!==null,true);assert.equal(menu.parentElement,d.querySelector('.app-topbar'));assert.equal(d.querySelector('#venue-toolbar').parentElement,menu.parentElement);assert.equal(d.querySelector('#account-short-name').textContent,'Test admin');assert.match(trigger.getAttribute('aria-label'),/Test admin.*ผู้ดูแล/);menu.open=true;trigger.dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(menu.open,false);menu.open=true;d.querySelector('#content').dispatchEvent(new p.w.MouseEvent('click',{bubbles:true}));assert.equal(menu.open,false);assert.equal(d.querySelectorAll('#logout-btn').length,1);assert.equal(d.querySelectorAll('#help-btn').length,1);assert.deepEqual(p.errors,[]);}finally{p.close();}});
+
+test('profile photo persists from the account and change/remove controls update the header',async()=>{const first=uid+'/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png',next=uid+'/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.png',p=await page({avatarPath:first});try{const d=p.w.document;await wait(()=>!d.querySelector('#account-avatar-image').hidden);assert.ok(d.querySelector('#account-avatar-image').src.endsWith(first));assert.equal(d.querySelector('#account-avatar').hidden,true);assert.equal(d.querySelector('#profile-avatar-actions').hidden,false);const calls=[],api=p.w.TK7ProfileAvatar;p.w.TK7ProfileAvatar={...api,save:async(db,id,file,expected,guard)=>{calls.push({id,file,expected,current:guard()});return file?next:null;}};const input=d.querySelector('#profile-avatar-file');Object.defineProperty(input,'files',{value:[{name:'photo.jpg'}]});input.dispatchEvent(new p.w.Event('change'));await wait(()=>d.querySelector('#account-avatar-image').src.endsWith(next));assert.equal(calls[0].id,uid);assert.equal(calls[0].expected,first);assert.equal(calls[0].current,true);d.querySelector('#profile-avatar-remove').click();await wait(()=>d.querySelector('#account-avatar-image').hidden);assert.equal(d.querySelector('#account-avatar').hidden,false);assert.equal(calls[1].expected,next);assert.deepEqual(p.errors,[]);}finally{p.close();}});
