@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.2) */
+/* TK7 app logic (Ver 7.3.3) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -1388,7 +1388,7 @@
             const offset=bounds.top-container.top+contentContainer.scrollTop;
             const width=Math.max(216,Math.min(420,(bottom-container.top-offset-16)*2/3));
             wrap.style.setProperty('--lineup-pitch-width',width+'px');
-            document.querySelector('.lineup-workspace').style.setProperty('--lineup-pitch-width',width+'px');
+            document.getElementById('page-lineup').style.setProperty('--lineup-pitch-width',width+'px');
         }
 
         async function shareCurrentLineup() {

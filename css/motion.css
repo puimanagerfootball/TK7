@@ -329,3 +329,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .lineup-name-actions button{min-height:44px;padding:8px 12px;border:1px solid #c4d5c7;border-radius:12px;font:600 15px Kanit,system-ui;cursor:pointer;background:#e8efe5;color:#375b42}
 .lineup-name-actions button[type=submit]{background:#197343;color:#fff;border-color:#126037}
 .lineup-name-open #content{overflow:hidden}
+
+@media(min-width:768px){#page-lineup > .page-header{width:min(100%,calc(var(--lineup-pitch-width,420px) + 280px));max-width:704px;box-sizing:border-box;margin-inline:auto;gap:16px;align-items:center}#page-lineup > .page-header h1{margin:0;white-space:nowrap}}

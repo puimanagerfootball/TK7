@@ -168,7 +168,7 @@
             const offset=bounds.top-container.top+contentContainer.scrollTop;
             const width=Math.max(216,Math.min(420,(bottom-container.top-offset-16)*2/3));
             wrap.style.setProperty('--lineup-pitch-width',width+'px');
-            document.querySelector('.lineup-workspace').style.setProperty('--lineup-pitch-width',width+'px');
+            document.getElementById('page-lineup').style.setProperty('--lineup-pitch-width',width+'px');
         }
 
         async function shareCurrentLineup() {
