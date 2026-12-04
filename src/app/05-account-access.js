@@ -11,6 +11,7 @@
         }
 
         let profileLoadSequence = 0;
+        let profileAvatarIdentity=null;
         async function loadUserProfile() {
             const sequence = ++profileLoadSequence;
             const user = currentUser;
@@ -65,6 +66,7 @@
 
         function refreshAuthUI() {
             const loggedIn = !!currentUser;
+            if(profileAvatarIdentity!==(currentUser?.id||null)){const status=document.getElementById('profile-avatar-status');if(status)status.textContent='PNG / JPG / JPEG ไม่เกิน 5 MB';profileAvatarIdentity=currentUser?.id||null;}
             const manage = canManage();
             loginBtn.style.display = loggedIn ? 'none' : 'inline-block';
             logoutBtn.style.display = loggedIn ? 'inline-block' : 'none';
@@ -153,7 +155,7 @@
             profileAvatarBusy=true;if(input)input.disabled=true;if(remove)remove.disabled=true;if(status)status.textContent='กำลังบันทึกรูป…';
             try{const path=await TK7ProfileAvatar.save(baseDb,id,file,expected,isCurrent);if(isCurrent()){userProfile.avatar_path=path;refreshAuthUI();if(status)status.textContent=file?'บันทึกรูปโปรไฟล์แล้ว':'ลบรูปโปรไฟล์แล้ว';}}
             catch(error){if(isCurrent()){if(status)status.textContent=/changed/.test(error.message||'')?'รูปถูกแก้จากเครื่องอื่น กรุณาโหลดหน้าใหม่':error.message||'บันทึกรูปไม่สำเร็จ';}}
-            finally{profileAvatarBusy=false;if(input){input.disabled=false;input.value='';}if(remove)remove.disabled=false;}
+            finally{if(currentUser?.id===id&&profileLoadSequence!==sequence&&status)status.textContent='สถานะบัญชีอัปเดตแล้ว กรุณาโหลดหน้าใหม่ก่อนเปลี่ยนรูปอีกครั้ง';profileAvatarBusy=false;if(input){input.disabled=false;input.value='';}if(remove)remove.disabled=false;}
         }
         document.getElementById('profile-avatar-file')?.addEventListener?.('change',event=>{const file=event.target.files?.[0];if(file)changeProfileAvatar(file);});
         document.getElementById('profile-avatar-remove')?.addEventListener?.('click',()=>changeProfileAvatar(null));

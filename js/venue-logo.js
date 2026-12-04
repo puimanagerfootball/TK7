@@ -16,7 +16,8 @@ globalThis.TK7VenueLogo=(()=>{
   }
   throw Error('อ่านขนาดภาพ JPEG ไม่สำเร็จ');
  }
- async function prepare(file){
+ async function prepare(file,{size=512}={}){
+  if(!Number.isInteger(size)||size<64||size>512)throw Error('ขนาดรูปไม่ถูกต้อง');
   if(!file||!/^.+\.(png|jpe?g)$/i.test(file.name||'')||(file.type&&!['image/png','image/jpeg','image/jpg'].includes(file.type)))throw Error('เลือกไฟล์ PNG, JPG หรือ JPEG');
   if(file.size>5*1024*1024)throw Error('เลือกภาพขนาดไม่เกิน 5 MB');
   const png=/\.png$/i.test(file.name);if(file.type&&(png?file.type!=='image/png':!['image/jpeg','image/jpg'].includes(file.type)))throw Error('ชนิดไฟล์ภาพไม่ตรงกับนามสกุล');
@@ -28,10 +29,10 @@ globalThis.TK7VenueLogo=(()=>{
    if(typeof createImageBitmap==='function')source=await createImageBitmap(file);
    else{url=URL.createObjectURL(file);source=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('อ่านภาพไม่สำเร็จ'));img.src=url;});}
    width=source.width||source.naturalWidth||width;height=source.height||source.naturalHeight||height;
-   canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+   canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
    const ctx=canvas.getContext('2d');if(!ctx)throw Error('เครื่องนี้ยังเตรียมภาพไม่ได้');
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-   const scale=Math.min(512/width,512/height);ctx.drawImage(source,(512-width*scale)/2,(512-height*scale)/2,width*scale,height*scale);
+   const scale=Math.min(size/width,size/height);ctx.drawImage(source,(size-width*scale)/2,(size-height*scale)/2,width*scale,height*scale);
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob||blob.size>2*1024*1024)throw Error('เตรียมโลโก้ PNG ไม่สำเร็จ');return blob;
   }finally{source?.close?.();if(url)URL.revokeObjectURL(url);if(canvas){canvas.width=0;canvas.height=0;}}
  }

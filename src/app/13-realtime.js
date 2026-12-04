@@ -1,4 +1,5 @@
 // --- SECTION: DATA/REALTIME ---
+        let realtimeDatesLoadSequence=0;
         function listenToRealtimeChanges() {
             db.channel('match_days_changes', { config: { broadcast: { self: false } } })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'match_days' }, async (payload) => {
@@ -21,7 +22,9 @@
                         delete appData[changedDate];
                     }
                     // วันอื่น: รีเฟรชรายการวันที่เท่านั้น — อย่ากระโดดหน้าผู้ใช้
+                    const readVenueEpoch=venueEpoch,datesSequence=++realtimeDatesLoadSequence;
                     const { data: datesData } = await db.from('match_days').select('match_date').order('match_date', { ascending: false });
+                    if(readVenueEpoch!==venueEpoch||datesSequence!==realtimeDatesLoadSequence)return;
                     if (datesData) updateDateSelectorsUI(datesData.map(d => d.match_date));
                     const selectors = [
                         document.getElementById('schedule-date-selector'),

@@ -8,7 +8,7 @@ globalThis.TK7ProfileAvatar=(()=>{
   if(!validId(id)||typeof isCurrent!=='function'||!isCurrent())throw Error('บัญชีเปลี่ยนแล้ว กรุณาลองใหม่');
   let uploaded;
   try{
-   if(file){const blob=await TK7VenueLogo.prepare(file);if(!isCurrent())throw Error('บัญชีเปลี่ยนแล้ว กรุณาลองใหม่');uploaded=id+'/'+crypto.randomUUID()+'.png';const{error}=await db.storage.from(bucket).upload(uploaded,blob,{contentType:'image/png',upsert:false,cacheControl:'31536000'});if(error)throw error;}
+   if(file){const blob=await TK7VenueLogo.prepare(file,{size:192});if(!isCurrent())throw Error('บัญชีเปลี่ยนแล้ว กรุณาลองใหม่');uploaded=id+'/'+crypto.randomUUID()+'.png';const{error}=await db.storage.from(bucket).upload(uploaded,blob,{contentType:'image/png',upsert:false,cacheControl:'31536000'});if(error)throw error;}
    if(!isCurrent())throw Error('บัญชีเปลี่ยนแล้ว กรุณาลองใหม่');
    const{data,error}=await db.rpc('tk7_set_profile_avatar',{p_path:uploaded||null,p_expected:expected||null});if(error)throw error;
    if(expected&&expected!==data)await cleanup(db,expected);

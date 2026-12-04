@@ -85,6 +85,8 @@
             // Return before querying the database: Auth holds a session lock here.
             let authRefreshSequence = 0;
             db.auth.onAuthStateChange((event, session) => {
+                // Startup already loaded this identity before registering the listener.
+                if(event==='INITIAL_SESSION'&&(session?.user?.id||null)===(currentUser?.id||null))return;
                 const sequence = ++authRefreshSequence;
                 if (event === 'PASSWORD_RECOVERY') {
                     if(currentUser?.id!==session?.user?.id){scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();}

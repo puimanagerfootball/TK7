@@ -146,3 +146,6 @@
 #app .compact-account>summary,#app .compact-account[open]>summary{width:60px;height:60px;min-width:60px;min-height:60px;padding:2px;border-radius:50%;background:#fff;overflow:hidden}
 #app .compact-account .account-avatar,#app .compact-account .account-avatar-image{width:54px;height:54px;flex:0 0 54px;border-radius:50%;background:#fff;object-fit:cover;font-size:24px}
 @media(max-width:767px){#app .compact-account>summary,#app .compact-account[open]>summary{width:50px;height:50px;min-width:50px;min-height:50px}#app .compact-account .account-avatar,#app .compact-account .account-avatar-image{width:44px;height:44px;flex-basis:44px;font-size:21px}}
+
+/* Keep the account dropdown reachable on short landscape screens. */
+#app .app-topbar #auth-section{max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}

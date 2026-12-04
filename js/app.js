@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.2.18) */
+/* TK7 app logic (Ver 7.2.19) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -387,6 +387,8 @@
             // Return before querying the database: Auth holds a session lock here.
             let authRefreshSequence = 0;
             db.auth.onAuthStateChange((event, session) => {
+                // Startup already loaded this identity before registering the listener.
+                if(event==='INITIAL_SESSION'&&(session?.user?.id||null)===(currentUser?.id||null))return;
                 const sequence = ++authRefreshSequence;
                 if (event === 'PASSWORD_RECOVERY') {
                     if(currentUser?.id!==session?.user?.id){scoreWriter.discard();scoreEdits.clear();activeScoreRecoveries.clear();}
@@ -438,6 +440,7 @@
         }
 
         let profileLoadSequence = 0;
+        let profileAvatarIdentity=null;
         async function loadUserProfile() {
             const sequence = ++profileLoadSequence;
             const user = currentUser;
@@ -492,6 +495,7 @@
 
         function refreshAuthUI() {
             const loggedIn = !!currentUser;
+            if(profileAvatarIdentity!==(currentUser?.id||null)){const status=document.getElementById('profile-avatar-status');if(status)status.textContent='PNG / JPG / JPEG ไม่เกิน 5 MB';profileAvatarIdentity=currentUser?.id||null;}
             const manage = canManage();
             loginBtn.style.display = loggedIn ? 'none' : 'inline-block';
             logoutBtn.style.display = loggedIn ? 'inline-block' : 'none';
@@ -580,7 +584,7 @@
             profileAvatarBusy=true;if(input)input.disabled=true;if(remove)remove.disabled=true;if(status)status.textContent='กำลังบันทึกรูป…';
             try{const path=await TK7ProfileAvatar.save(baseDb,id,file,expected,isCurrent);if(isCurrent()){userProfile.avatar_path=path;refreshAuthUI();if(status)status.textContent=file?'บันทึกรูปโปรไฟล์แล้ว':'ลบรูปโปรไฟล์แล้ว';}}
             catch(error){if(isCurrent()){if(status)status.textContent=/changed/.test(error.message||'')?'รูปถูกแก้จากเครื่องอื่น กรุณาโหลดหน้าใหม่':error.message||'บันทึกรูปไม่สำเร็จ';}}
-            finally{profileAvatarBusy=false;if(input){input.disabled=false;input.value='';}if(remove)remove.disabled=false;}
+            finally{if(currentUser?.id===id&&profileLoadSequence!==sequence&&status)status.textContent='สถานะบัญชีอัปเดตแล้ว กรุณาโหลดหน้าใหม่ก่อนเปลี่ยนรูปอีกครั้ง';profileAvatarBusy=false;if(input){input.disabled=false;input.value='';}if(remove)remove.disabled=false;}
         }
         document.getElementById('profile-avatar-file')?.addEventListener?.('change',event=>{const file=event.target.files?.[0];if(file)changeProfileAvatar(file);});
         document.getElementById('profile-avatar-remove')?.addEventListener?.('click',()=>changeProfileAvatar(null));
@@ -1911,6 +1915,7 @@
 
 // Source: src/app/13-realtime.js
 // --- SECTION: DATA/REALTIME ---
+        let realtimeDatesLoadSequence=0;
         function listenToRealtimeChanges() {
             db.channel('match_days_changes', { config: { broadcast: { self: false } } })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'match_days' }, async (payload) => {
@@ -1933,7 +1938,9 @@
                         delete appData[changedDate];
                     }
                     // วันอื่น: รีเฟรชรายการวันที่เท่านั้น — อย่ากระโดดหน้าผู้ใช้
+                    const readVenueEpoch=venueEpoch,datesSequence=++realtimeDatesLoadSequence;
                     const { data: datesData } = await db.from('match_days').select('match_date').order('match_date', { ascending: false });
+                    if(readVenueEpoch!==venueEpoch||datesSequence!==realtimeDatesLoadSequence)return;
                     if (datesData) updateDateSelectorsUI(datesData.map(d => d.match_date));
                     const selectors = [
                         document.getElementById('schedule-date-selector'),
