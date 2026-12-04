@@ -242,3 +242,8 @@ test('one click selects and a second click edits for touch and captured mouse po
     assert.equal(h.timers.size, 0);
  }
 });
+
+test('formation follows horizontal player lines and excludes the goalkeeper',()=>{
+ const h=harness();const points={GK:{x:50,y:90},LB:{x:28,y:70},RB:{x:72,y:70},LM:{x:22,y:48},CM:{x:50,y:50},RM:{x:78,y:48},ST:{x:50,y:22}};
+ assert.equal(h.editor.formationFor(points),'2-3-1');points.CM.y=70;assert.equal(h.editor.formationFor(points),'3-2-1');points.GK.y=30;assert.equal(h.editor.formationFor(points),'3-2-1');points.LM.y=22;points.RM.y=22;assert.equal(h.editor.formationFor(points),'3-3');
+});

@@ -9,6 +9,15 @@ globalThis.TK7Tactics ||= (() => {
     const frame = position => ({ left: position.x + '%', top: position.y + '%' });
     const svgNode = name => document.createElementNS('http://www.w3.org/2000/svg', name);
 
+    // Group outfield players into horizontal lines, from defence to attack.
+    function formationFor(positions) {
+        const rows=[];
+        for(const y of Object.entries(positions).filter(([id])=>id!=='GK').map(([,p])=>p.y).sort((a,b)=>b-a)){
+            const row=rows.at(-1);
+            if(!row||row.top-y>14)rows.push({top:y,count:1});else row.count++;
+        }
+        return rows.map(row=>row.count).join('-');
+    }
     function mount(pitch, key, metadata = {}) {
         active?.destroy();
         const tools = document.getElementById('lineup-tools');
@@ -20,6 +29,8 @@ globalThis.TK7Tactics ||= (() => {
         ]));
         if (!drafts.has(key)) drafts.set(key, { positions: structuredClone(defaults), routes: {} });
         const draft = drafts.get(key);
+        const {onFormationChange,...snapshotMetadata}=metadata;
+        let formationName=metadata.formation;
         const runner = document.getElementById('lineup-runner');
         const play = document.getElementById('lineup-play');
         const clear = document.getElementById('lineup-clear-route');
@@ -65,6 +76,9 @@ globalThis.TK7Tactics ||= (() => {
         runner.value = selected || '';
 
         function draw() {
+            const custom=Object.keys(defaults).some(id=>Math.hypot(draft.positions[id].x-defaults[id].x,draft.positions[id].y-defaults[id].y)>.1);
+            formationName=custom?formationFor(draft.positions):metadata.formation;
+            onFormationChange?.(formationName,custom);
             overlay.replaceChildren();
             for (const slot of slots) {
                 const id = slot.dataset.slotId;
@@ -335,7 +349,7 @@ globalThis.TK7Tactics ||= (() => {
             stop,
             destroy() { cancelPress(); stop(); events.abort(); overlay.remove(); },
             snapshot() {
-                return { ...metadata, duration: Number(duration.value) || 4000,
+                return { ...snapshotMetadata, formation:formationName, duration: Number(duration.value) || 4000,
                     players: slots.map(slot => {
                         const id = slot.dataset.slotId;
                         const face = slot.querySelector('.slot-dot-face');
@@ -349,5 +363,5 @@ globalThis.TK7Tactics ||= (() => {
         };
         draw();
     }
-    return { mount, stop: () => active?.stop(), snapshot: () => active?.snapshot() };
+    return { formationFor, mount, stop: () => active?.stop(), snapshot: () => active?.snapshot() };
 })();

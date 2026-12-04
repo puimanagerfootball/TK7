@@ -23,6 +23,9 @@
             document.getElementById('export-scores-btn').addEventListener('click', (e) => handleExport('scores-container', `TK7-Scores-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('export-leaderboard-btn').addEventListener('click', (e) => handleExport('leaderboard-container', `TK7-Leaderboard-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('share-lineup-btn').addEventListener('click', shareCurrentLineup);
+            window.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
+            window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
+            if(window.ResizeObserver){const observer=new ResizeObserver(()=>requestAnimationFrame(fitLineupPitch));observer.observe(contentContainer);}
             document.getElementById('lineup-video').addEventListener('click',openLineupVideo);
             document.getElementById('lineup-tools-retry').addEventListener('click',ensureLineupTools);
             globalThis.TK7SpeedDial?.mount(document.getElementById('lineup-share-menu'),'แชร์');

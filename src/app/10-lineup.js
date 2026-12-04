@@ -76,6 +76,7 @@
 
             renderLineupPitchAndNames();
             ensureLineupTools();
+            requestAnimationFrame(fitLineupPitch);
         }
 
         function beginEditLineupSlot(slotId) {
@@ -157,8 +158,30 @@
             window.TK7Tactics?.mount(pitch, currentVenue.id+':'+lineupTeamSlug + ':' + lineupFormationId, {
                 venue:{...currentVenue},
                 teamName: TEAMS.find(team => team.slug === lineupTeamSlug)?.name || lineupTeamSlug,
-                formation: formation.name
+                formation: formation.name,
+                onFormationChange:updateLineupFormationLabel
             });
+        }
+
+        function updateLineupFormationLabel(name,custom){
+            const select=document.getElementById('formation-chips');
+            let option=select.querySelector('[data-custom-formation]');
+            if(custom){
+                if(!option){option=document.createElement('option');option.dataset.customFormation='';option.value='custom';option.disabled=true;select.prepend(option);}
+                option.textContent=name;option.selected=true;
+            }else{option?.remove();select.value=lineupFormationId;}
+        }
+        // Preserve a usable minimum on very short screens; those can still scroll.
+        function fitLineupPitch(){
+            if(activePage!=='page-lineup')return;
+            const pitch=document.getElementById('lineup-pitch'),wrap=pitch.parentElement;
+            const container=contentContainer.getBoundingClientRect(),bounds=pitch.getBoundingClientRect();
+            if(!container.height||!bounds.width)return;
+            const nav=document.querySelector('.bottom-nav').getBoundingClientRect();
+            const bottom=Math.min(container.bottom,nav.top||innerHeight,window.visualViewport?.height||innerHeight);
+            const offset=bounds.top-container.top+contentContainer.scrollTop;
+            const width=Math.max(216,Math.min(420,(bottom-container.top-offset-16)*2/3));
+            wrap.style.setProperty('--lineup-pitch-width',width+'px');
         }
 
         async function shareCurrentLineup() {
@@ -196,7 +219,7 @@
                 <h1>แผนการเล่น TK7</h1>
                 <div class="lineup-export-meta">
                     <div class="meta-line">${escapeHtml(teamLabel)}</div>
-                    <div class="meta-line">แผน ${escapeHtml(formation.name)}</div>
+                    <div class="meta-line">แผน ${escapeHtml(window.TK7Tactics?.snapshot()?.formation||formation.name)}</div>
                 </div>`;
             const pitchWrap = document.createElement('div');
             pitchWrap.className = 'pitch-wrap';

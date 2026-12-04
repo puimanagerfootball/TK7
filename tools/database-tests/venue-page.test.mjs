@@ -139,3 +139,25 @@ test('account menu has a viewport height cap and internal scrolling',async()=>{c
 
 test('actual page defers tactics until entry and video until requested',async()=>{const p=await page();try{assert.deepEqual(p.assets,[]);p.w.document.querySelector('.nav-btn[data-page="page-lineup"]').click();await wait(()=>p.w.TK7Tactics&&!p.w.document.querySelector('#lineup-pitch').inert);assert.deepEqual(p.assets,['lineup-path.js','lineup-tactics.js']);await p.w.TK7LineupTools.video();assert.ok(p.w.TK7LineupVideo.openCurrent);assert.equal(p.assets.length,4);await p.w.TK7LineupTools.video();assert.equal(p.assets.length,4);assert.deepEqual(p.errors,[]);}finally{p.close();}});
 test('actual page retries failed tactics and handles completion after navigation',async()=>{let first=true,release;const gate=new Promise(r=>release=r);const p=await page({assetGate:async file=>{if(file==='lineup-path.js'&&first){first=false;throw Error('offline');}if(file==='lineup-tactics.js')await gate;}});try{p.w.document.querySelector('.nav-btn[data-page="page-lineup"]').click();await wait(()=>!p.w.document.querySelector('#lineup-tools-retry').hidden);p.w.document.querySelector('#lineup-tools-retry').click();await wait(()=>p.assets.includes('lineup-tactics.js'));p.w.document.querySelector('.nav-btn[data-page="page-schedule"]').click();release();await wait(()=>p.w.TK7Tactics);assert.ok(p.w.document.querySelector('#page-schedule').classList.contains('active'));p.w.document.querySelector('.nav-btn[data-page="page-lineup"]').click();await new Promise(r=>setTimeout(r,30));assert.equal(p.w.document.querySelector('#lineup-pitch').inert,false,JSON.stringify(p.errors));assert.deepEqual(p.errors,[]);}finally{release();p.close();}});
+
+test('moving a midfielder updates the displayed and exported formation without replacing players',async()=>{
+ const p=await page();try{
+ p.w.document.querySelector('.nav-btn[data-page="page-lineup"]').click();await wait(()=>p.w.TK7Tactics&&!p.w.document.querySelector('#lineup-pitch').inert);
+ const d=p.w.document,slot=d.querySelector('[data-slot-id="CM"]'),select=d.querySelector('#formation-chips');
+ for(let i=0;i<10;i++)slot.dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+ assert.equal(select.selectedOptions[0].textContent,'3-2-1');assert.equal(p.w.TK7Tactics.snapshot().formation,'3-2-1');assert.equal(d.querySelector('[data-slot-id="CM"]'),slot);
+ d.querySelector('#lineup-reset-points').click();assert.equal(select.value,'2-3-1');assert.equal(select.querySelector('[data-custom-formation]'),null);assert.equal(slot.style.top,'50%');assert.deepEqual(p.errors,[]);
+ }finally{p.close();}
+});
+test('pitch fits the remaining viewport and recalculates after resizing',async()=>{
+ const p=await page();try{
+ p.w.document.querySelector('.nav-btn[data-page="page-lineup"]').click();await wait(()=>p.w.TK7Tactics);
+ const d=p.w.document,pitch=d.querySelector('#lineup-pitch'),content=d.querySelector('#content'),nav=d.querySelector('.bottom-nav');
+ for(const height of [667,844,937,1080]){
+ Object.defineProperty(p.w,'innerHeight',{value:height,configurable:true});content.getBoundingClientRect=()=>({top:70,bottom:height,height:height-70});pitch.getBoundingClientRect=()=>({top:250,width:420,height:630});nav.getBoundingClientRect=()=>({top:height-76});
+ p.w.dispatchEvent(new p.w.Event('resize'));await new Promise(r=>setTimeout(r,30));
+ const width=parseFloat(pitch.parentElement.style.getPropertyValue('--lineup-pitch-width'));assert.ok(width>=216&&width<=420);assert.ok(250+width*1.5+16<=height-76+.01);
+ }
+ assert.deepEqual(p.errors,[]);
+ }finally{p.close();}
+});

@@ -275,3 +275,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (prefers-reduced-motion: no-preference) {
     .lineup-video-dialog[open] { animation: tk7-pop 200ms var(--motion-ease) backwards; }
 }
+
+/* Keep the editable pitch within the space between the header and navigation. */
+#page-lineup > .lineup-team-card{padding:10px 14px;margin-bottom:8px}
+#page-lineup .lineup-team-card h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+#page-lineup > .lineup-stage-card{padding:10px 12px 12px;margin-bottom:0}
+#page-lineup .lineup-team-chips{max-width:440px;margin:auto;padding:4px 0}
+#page-lineup .lineup-stage-card .pitch-wrap{width:min(100%,var(--lineup-pitch-width,420px));max-width:420px;margin:0 auto}
+#page-lineup .lineup-route-space{height:34px;max-width:400px}
+#page-lineup .lineup-selected-route:not([hidden]){height:30px;margin:0 auto 4px;font-size:11px}
+#page-lineup .lineup-selected-route button{min-height:28px;height:28px;padding:3px 8px}
+#page-lineup .page-header{margin-bottom:10px}
+@media(max-width:600px){#page-lineup > .lineup-team-card{padding:8px 10px}#page-lineup > .lineup-stage-card{padding:8px}#page-lineup .lineup-team-dot{max-width:30px}#page-lineup .lineup-stage-card :is(.slot-dot,.slot-dot-face,.slot-dot-lip){width:40px;height:40px}#page-lineup .lineup-stage-card .slot-name{font-size:11px}}

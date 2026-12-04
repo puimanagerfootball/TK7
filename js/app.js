@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.2.20) */
+/* TK7 app logic (Ver 7.2.21) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -325,6 +325,9 @@
             document.getElementById('export-scores-btn').addEventListener('click', (e) => handleExport('scores-container', `TK7-Scores-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('export-leaderboard-btn').addEventListener('click', (e) => handleExport('leaderboard-container', `TK7-Leaderboard-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('share-lineup-btn').addEventListener('click', shareCurrentLineup);
+            window.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
+            window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
+            if(window.ResizeObserver){const observer=new ResizeObserver(()=>requestAnimationFrame(fitLineupPitch));observer.observe(contentContainer);}
             document.getElementById('lineup-video').addEventListener('click',openLineupVideo);
             document.getElementById('lineup-tools-retry').addEventListener('click',ensureLineupTools);
             globalThis.TK7SpeedDial?.mount(document.getElementById('lineup-share-menu'),'แชร์');
@@ -1288,6 +1291,7 @@
 
             renderLineupPitchAndNames();
             ensureLineupTools();
+            requestAnimationFrame(fitLineupPitch);
         }
 
         function beginEditLineupSlot(slotId) {
@@ -1369,8 +1373,30 @@
             window.TK7Tactics?.mount(pitch, currentVenue.id+':'+lineupTeamSlug + ':' + lineupFormationId, {
                 venue:{...currentVenue},
                 teamName: TEAMS.find(team => team.slug === lineupTeamSlug)?.name || lineupTeamSlug,
-                formation: formation.name
+                formation: formation.name,
+                onFormationChange:updateLineupFormationLabel
             });
+        }
+
+        function updateLineupFormationLabel(name,custom){
+            const select=document.getElementById('formation-chips');
+            let option=select.querySelector('[data-custom-formation]');
+            if(custom){
+                if(!option){option=document.createElement('option');option.dataset.customFormation='';option.value='custom';option.disabled=true;select.prepend(option);}
+                option.textContent=name;option.selected=true;
+            }else{option?.remove();select.value=lineupFormationId;}
+        }
+        // Preserve a usable minimum on very short screens; those can still scroll.
+        function fitLineupPitch(){
+            if(activePage!=='page-lineup')return;
+            const pitch=document.getElementById('lineup-pitch'),wrap=pitch.parentElement;
+            const container=contentContainer.getBoundingClientRect(),bounds=pitch.getBoundingClientRect();
+            if(!container.height||!bounds.width)return;
+            const nav=document.querySelector('.bottom-nav').getBoundingClientRect();
+            const bottom=Math.min(container.bottom,nav.top||innerHeight,window.visualViewport?.height||innerHeight);
+            const offset=bounds.top-container.top+contentContainer.scrollTop;
+            const width=Math.max(216,Math.min(420,(bottom-container.top-offset-16)*2/3));
+            wrap.style.setProperty('--lineup-pitch-width',width+'px');
         }
 
         async function shareCurrentLineup() {
@@ -1408,7 +1434,7 @@
                 <h1>แผนการเล่น TK7</h1>
                 <div class="lineup-export-meta">
                     <div class="meta-line">${escapeHtml(teamLabel)}</div>
-                    <div class="meta-line">แผน ${escapeHtml(formation.name)}</div>
+                    <div class="meta-line">แผน ${escapeHtml(window.TK7Tactics?.snapshot()?.formation||formation.name)}</div>
                 </div>`;
             const pitchWrap = document.createElement('div');
             pitchWrap.className = 'pitch-wrap';
