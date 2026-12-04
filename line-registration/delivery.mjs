@@ -17,6 +17,7 @@ export function summaryTeams(session,entries){
  return TEAM_COLORS.map(c=>c[0]).filter(t=>preset.includes(t)||entries.some(e=>e.team===t));
 }
 export function buildSummaryText(session,entries,liffUrl=DEFAULT_LIFF_URL){
+ const capacity=Number(session.team_size||session.teamSize||7);
  const start=String(session.start_time||session.startTime||"20:00").slice(0,5);
  const date=longThaiDate(session.match_date||session.matchDate);
  let t="⚽️ FOOTBALL MATCH @ TK7 Stadium\n📍 Location: https://maps.app.goo.gl/37K6rD4LqWA5Qz5KA\n";
@@ -29,8 +30,8 @@ export function buildSummaryText(session,entries,liffUrl=DEFAULT_LIFF_URL){
  for(const team of summaryTeams(session,entries)){
   const [emoji,label]=REG_LABELS[team];
   t+=emoji+" "+label+"\n";
-  for(let slot=1;slot<=7;slot++)t+=(n+slot-1)+"."+(entries.find(e=>e.team===team&&e.slot===slot)?.name||"")+"\n";
-  n+=7;
+  for(let slot=1;slot<=capacity;slot++)t+=(n+slot-1)+"."+(entries.find(e=>e.team===team&&e.slot===slot)?.name||"")+"\n";
+  n+=capacity;
  }
  if(n===1)t+="(No teams yet — pick a colour to start / ยังไม่มีทีม เลือกสีเปิดทีมแรกได้เลย)\n";
  t+="\n⏱️ Match Duration / เวลาเล่น:\n• 4 Teams = 2 Hours (เล่น 2 ชม.)\n• 5 Teams = 3 Hours (เล่น 3 ชม.)\n\n";
@@ -92,12 +93,12 @@ export function summarize(session,entries){
 }
 
 export function buildRosterFlex(session,entries,liffUrl=DEFAULT_LIFF_URL,{title}={}){
- const s=summarize(session,entries);
+ const s=summarize(session,entries),capacity=Number(session.team_size||session.teamSize||7);
  const open=session.is_open!==false;
  const rows=s.teams.map(t=>({type:"box",layout:"horizontal",spacing:"md",paddingTop:"8px",contents:[
   {type:"box",layout:"vertical",width:"14px",height:"14px",cornerRadius:"7px",backgroundColor:t.hex,borderWidth:"1px",borderColor:"#9aa59c",offsetTop:"3px",contents:[]},
   {type:"box",layout:"vertical",flex:1,contents:[
-   {type:"text",text:t.label+"  "+t.players.length+"/7"+(t.players.length>=7?" · เต็ม":""),weight:"bold",size:"sm",color:"#1d2b22"},
+   {type:"text",text:t.label+"  "+t.players.length+"/"+capacity+(t.players.length>=capacity?" · เต็ม":""),weight:"bold",size:"sm",color:"#1d2b22"},
    {type:"text",text:t.players.map(p=>p.name).join(" · "),size:"xs",color:"#5b6b60",wrap:true}
   ]}
  ]}));

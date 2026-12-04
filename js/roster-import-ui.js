@@ -1,5 +1,6 @@
 // Import is an explicit, admin-only preview/confirm flow. Pasting never writes.
 globalThis.TK7RosterImportUI={create({el,getSession,refresh,rpc,canManage,setBusy=()=>{},afterSave=()=>{},message=()=>{},errText=e=>e.message}){
+ const teamSize=s=>window.TK7Venue?.teamSize(s)??Number(s?.team_size||s?.roster?.teamSize||7);
  const modal=el('div',{class:'tk7l-modal',role:'dialog','aria-modal':'true','aria-label':'นำเข้ารายชื่อจาก LINE',hidden:true});document.body.append(modal);
  let busy=false,sequence=0,trigger=null,reviewTimer=null;
  function cancelReview(){if(reviewTimer!==null)clearTimeout(reviewTimer);reviewTimer=null;}
@@ -11,7 +12,7 @@ globalThis.TK7RosterImportUI={create({el,getSession,refresh,rpc,canManage,setBus
   const chosen=getSession();if(!chosen)return;
   cancelReview();
   const generation=++sequence;trigger=document.activeElement;let plan=null,needsDate=false,previewEpoch=0;
-  const input=el('textarea',{'aria-label':'วางข้อความรายชื่อจาก LINE',placeholder:'วางข้อความกลุ่มใหญ่หรือกลุ่มย่อย พร้อมเลขครบ 7 ช่องต่อทีม',maxLength:20000,rows:5});
+  const input=el('textarea',{'aria-label':'วางข้อความรายชื่อจาก LINE',placeholder:'วางข้อความกลุ่มใหญ่หรือกลุ่มย่อย พร้อมเลขครบตามจำนวนผู้เล่นต่อทีม',maxLength:20000,rows:5});
   const notice=el('p',{class:'tk7l-import-status',role:'status',text:'วางข้อความเพื่อตรวจสอบรายชื่อ'});
   const displayDate=chosen.match_date.split('-').reverse().join('/');
   const dateCheck=el('input',{type:'checkbox'}),dateConfirm=el('label',{class:'tk7l-import-date-confirm',hidden:true},dateCheck,
@@ -45,7 +46,7 @@ globalThis.TK7RosterImportUI={create({el,getSession,refresh,rpc,canManage,setBus
    resetPreview();review.disabled=true;notice.textContent='กำลังตรวจสอบ…';
    const current=()=>generation===sequence&&ticket===previewEpoch;
    try{
-    const parsed=window.TK7RosterText.parse(input.value);
+    const parsed=window.TK7RosterText.parse(input.value,teamSize(chosen));
     if(parsed.date&&parsed.date!==chosen.match_date)throw Error('วันที่ในข้อความไม่ตรงกับวันที่เลือก');
     if(!await refresh())throw Error('โหลดรายชื่อล่าสุดไม่สำเร็จ กรุณาตรวจสอบใหม่');
     if(!current())return;
@@ -57,8 +58,8 @@ globalThis.TK7RosterImportUI={create({el,getSession,refresh,rpc,canManage,setBus
      const blocks=parsed.blocks.map(block=>{
       const names=block.slots.filter(Boolean);
       const slots=selected.has(block.team)
-       ?Array(7).fill(names[0])
-       :names.concat(Array(7-names.length).fill(null));
+       ?Array(teamSize(chosen)).fill(names[0])
+       :names.concat(Array(teamSize(chosen)-names.length).fill(null));
       return {...block,slots};
      });
      const diff=rosterText.diff({...parsed,blocks},latest);
@@ -89,7 +90,7 @@ globalThis.TK7RosterImportUI={create({el,getSession,refresh,rpc,canManage,setBus
       renderPreview();
      }});
      suggestionChecks.push(checkbox);
-     const description=el('span',{},el('span',{text:'จองสี'+rosterText.labels[block.team]+' ทั้งทีม 7 ที่ให้ “'+name+'”'}));
+     const description=el('span',{},el('span',{text:'จองสี'+rosterText.labels[block.team]+' ทั้งทีม '+teamSize(chosen)+' ที่ให้ “'+name+'”'}));
      if(replaced)description.append(el('small',{class:'tk7l-import-replace',text:'หากเลือก จะลงชื่อทีมแทน '+replaced+' ชื่อเดิมในสีนี้'}));
      suggestions.append(el('label',{},checkbox,description));
     }
@@ -132,9 +133,9 @@ globalThis.TK7RosterImportUI={create({el,getSession,refresh,rpc,canManage,setBus
    const names=block.slots.filter(Boolean);
    const card=el('section',{class:'tk7l-import-team','data-team':block.team},
     el('div',{class:'tk7l-import-team-summary'},el('strong',{text:'ทีม'+labels[block.team]}),
-     el('small',{text:names.length+'/7 คน'})),
+     el('small',{text:names.length+'/'+block.slots.length+' คน'})),
     !names.length?el('p',{class:'tk7l-import-empty',text:'ไม่มีรายชื่อ'}):selected.has(block.team)
-     ?el('p',{class:'tk7l-import-empty',text:names[0]+' ×7'})
+     ?el('p',{class:'tk7l-import-empty',text:names[0]+' ×'+block.slots.length})
      :el('ol',{class:'tk7l-import-names'},...names.map(name=>el('li',{text:name}))));
    if(rows.length)card.append(el('details',{},
     el('summary',{},el('span',{class:'tk7l-import-team-summary'},el('span',{text:'รายการเปลี่ยนแปลง'}),el('span',{class:'tk7l-import-counts'},...counts))),

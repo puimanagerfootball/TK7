@@ -7,7 +7,7 @@ import {JSDOM,VirtualConsole} from 'jsdom';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../line-registration');
 const venues=[{id:'tk7',name:'TK7 Stadium',mapUrl:'https://maps.app.goo.gl/a',isPrimary:true,isVisible:true},{id:'venue-b',name:'สนาม B',mapUrl:'https://maps.app.goo.gl/b',isPrimary:false,isVisible:true}];
 const wait=async predicate=>{for(let i=0;i<150;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('LIFF page did not reach expected state');};
-async function page(search=''){
+async function page(search='',teamSize=7){
  const errors=[],calls=[],sdk={init:0,login:0};let hold=null;
  const virtualConsole=new VirtualConsole();virtualConsole.on('jsdomError',e=>errors.push(e.message));virtualConsole.on('error',(...args)=>errors.push(args.join(' ')));
  const source=fs.readFileSync(root+'/register.html','utf8'),dom=new JSDOM(source,{url:'https://tk7-line-registration-odf.md-8887.chatgpt.site/'+search,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole}),w=dom.window;
@@ -19,7 +19,7 @@ async function page(search=''){
   if(body.action==='roster'){
    if(hold&&venue.id==='tk7')await hold;
    const team=venue.id==='tk7'?'green':'blue';
-   return new Response(JSON.stringify({venue,revision:1,matchDate:'2026-12-04',startTime:'20:15',isOpen:true,presetTeams:[team],teams:['green','red','blue','yellow','black'],entries:[{id:'one',team,slot:1,name:venue.id==='tk7'?'Player A':'Player B'}]}));
+   return new Response(JSON.stringify({venue,teamSize,revision:1,matchDate:'2026-12-04',startTime:'20:15',isOpen:true,presetTeams:[team],teams:['green','red','blue','yellow','black'],entries:[{id:'one',team,slot:1,name:venue.id==='tk7'?'Player A':'Player B'}]}));
   }
   throw Error('Unexpected action '+body.action);
  };
@@ -60,3 +60,5 @@ test('a nested LIFF venue link selects that venue instead of TK7',async()=>{
   assert.equal(p.w.document.getElementById('venue-select').value,'venue-b');assert.equal(p.w.document.querySelector('#info a[href]').href,venues[1].mapUrl);assert.deepEqual(p.errors,[]);
  }finally{p.close();}
 });
+
+test('LIFF renders the session capacity for five and eleven players',async()=>{for(const count of [5,11]){const p=await page('',count);try{const d=p.w.document;assert.ok(d.querySelector('#board .team .count').textContent.endsWith('/'+count));assert.equal(d.querySelectorAll('#board .team .prow').length,count);assert.deepEqual(p.errors,[]);}finally{p.close();}}});

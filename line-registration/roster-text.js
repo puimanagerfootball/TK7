@@ -12,23 +12,24 @@ globalThis.TK7RosterText=(()=>{
   for(const [slug,label] of Object.entries(labels))if(text.includes(label))return slug;
   return null;
  }
- function parse(text){
+ function parse(text,capacity=7){
+  if(!Number.isInteger(capacity)||capacity<4||capacity>11)throw Error('จำนวนผู้เล่นไม่ถูกต้อง');
   if(typeof text!=='string'||!text.trim()||text.length>20000)throw Error('กรุณาวางข้อความรายชื่อ ไม่เกิน 20,000 ตัวอักษร');
   const blocks=[],dates=new Set();let block=null;
   const finish=()=>{
    if(!block)return;
-   if(block.rows.length!==7)throw Error('ทีม'+labels[block.team]+': ต้องมีเลขครบ 7 ช่อง เพื่อป้องกันรายชื่อหาย');
+   if(block.rows.length!==capacity)throw Error('ทีม'+labels[block.team]+': ต้องมีเลขครบ '+capacity+' ช่อง เพื่อป้องกันรายชื่อหาย');
    const start=block.rows[0].number;
-   if(start<1||(start-1)%7!==0||block.rows.some((row,i)=>row.number!==start+i))throw Error('ทีม'+labels[block.team]+': เลขลำดับต้องต่อกัน 7 ช่อง');
+   if(start<1||(start-1)%capacity!==0||block.rows.some((row,i)=>row.number!==start+i))throw Error('ทีม'+labels[block.team]+': เลขลำดับต้องต่อกัน '+capacity+' ช่อง');
    blocks.push({team:block.team,slots:block.rows.map(row=>row.name||null)});block=null;
   };
   for(const raw of text.replace(/\r\n?/g,'\n').split('\n')){
    const line=raw.trim();if(!line)continue;
    if(/^(?:📅|date\b|วันที่)/iu.test(line)){
-    const match=line.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{4})\b/);
+    const match=line.match(/\b(\d{1,3})[-/](\d{1,2})[-/](\d{4})\b/);
     if(match){let year=Number(match[3]);if(year>2400)year-=543;const month=Number(match[2]),day=Number(match[1]);const value=new Date(Date.UTC(year,month-1,day));if(value.getUTCFullYear()!==year||value.getUTCMonth()!==month-1||value.getUTCDate()!==day)throw Error('วันที่ในข้อความไม่ถูกต้อง');dates.add(year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'));}
    }
-   const row=line.match(/^(\d{1,2})\s*[.)]\s*(.*)$/u);
+   const row=line.match(/^(\d{1,3})\s*[.)]\s*(.*)$/u);
    if(row){
     if(!block)throw Error('พบรายชื่อที่ไม่มีหัวข้อสีทีม');
     const name=row[2].replace(/\s+/g,' ').trim();

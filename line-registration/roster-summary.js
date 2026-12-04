@@ -10,11 +10,12 @@ globalThis.TK7RosterSummary={build(session,{team=null}={}){
  const date=session.match_date.split('-').reverse().map((x,i)=>i<2?String(Number(x)):x).join('-');
  const time=/^([01]\d|2[0-3]):[0-5]\d/.test(session.start_time||'')?session.start_time.slice(0,5):'20:00';
  const venue=session.venue?(globalThis.TK7Venue?.normalize(session.venue)||session.venue):{name:'TK7 Stadium',mapUrl:'https://maps.app.goo.gl/37K6rD4LqWA5Qz5KA'};
+ const capacity=globalThis.TK7Venue?.teamSize(session)??Number(session.team_size||session.roster?.teamSize||7);
  const lines=['⚽ TK7 · สรุปรายชื่อ / Player summary','📅 '+date+' · 🕗 '+time,'📍 '+clean(venue.name)+' · Google Maps',venue.mapUrl];
  for(const [slug,icon,label] of active){
   const players=entries.filter(e=>e.team===slug).sort((a,b)=>(Number(a.slot)||0)-(Number(b.slot)||0));
   lines.push('',icon+' '+label);
-  for(let slot=1;slot<=7;slot++){
+  for(let slot=1;slot<=capacity;slot++){
    const player=players.find(e=>Number(e.slot)===slot);
    lines.push(slot+'.'+(player?' '+clean(player.name):''));
   }

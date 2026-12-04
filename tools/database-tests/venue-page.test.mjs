@@ -9,7 +9,7 @@ const venueA={id:'tk7',name:'TK7 Stadium',map_url:'https://maps.app.goo.gl/venue
 const venueB={id:'venue-b',name:'สนาม B',map_url:'https://maps.app.goo.gl/venue-b',default_start_time:'19:00',default_minutes:10,is_primary:false,is_visible:true,updated_at:'2026-12-03T12:00:00.123456+00:00'};
 const date='2026-12-04',uid='11111111-1111-4111-8111-111111111111';
 const wait=async predicate=>{for(let i=0;i<150;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('Page did not reach expected state');};
-async function page({search='',primary='tk7',signedIn=true,role='superadmin',defaults={},avatarPath=null,initialAuthEvent=false,assetGate=null}={}){
+async function page({search='',primary='tk7',signedIn=true,role='superadmin',defaults={},avatarPath=null,initialAuthEvent=false,assetGate=null,fixtureTeamSize=null}={}){
  const errors=[],calls=[],catalog=[{...venueA,...defaults,is_primary:primary==='tk7'},{...venueB,is_primary:primary==='venue-b'}];
  const virtualConsole=new VirtualConsole();virtualConsole.on('jsdomError',error=>errors.push(error.message));virtualConsole.on('error',(...args)=>errors.push(args.join(' ')));
  const dom=new JSDOM(fs.readFileSync(root+'/index.html','utf8'),{url:'https://puimanagerfootball.github.io/TK7/'+search,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
@@ -46,7 +46,7 @@ async function page({search='',primary='tk7',signedIn=true,role='superadmin',def
    if(method!=='GET')throw Error('Navigation must not write match days');
    if(u.searchParams.get('match_date')?.startsWith('lt.'))return json([]);
    if(u.searchParams.get('match_date')?.startsWith('eq.')&&u.searchParams.get('match_date')!=='eq.'+date)return json([]);
-   return json([{venue_id:id,match_date:date,updated_at:'2026-12-03T12:00:00Z',settings:{startTime:id==='tk7'?'20:15':'19:00',timePerMatch:id==='tk7'?8:10,activeTeams:['green','red','blue','black','yellow']},
+   return json([{venue_id:id,match_date:date,updated_at:'2026-12-03T12:00:00Z',settings:{...(fixtureTeamSize?{playersPerTeam:fixtureTeamSize}:{}),startTime:id==='tk7'?'20:15':'19:00',timePerMatch:id==='tk7'?8:10,activeTeams:['green','red','blue','black','yellow']},
     schedule:[{home:id==='tk7'?'green':'blue',away:id==='tk7'?'red':'yellow',homeScore:null,awayScore:null}]}]);
   }
   if(method==='GET')return json([]);
@@ -161,3 +161,5 @@ test('pitch fits the remaining viewport and recalculates after resizing',async()
  assert.deepEqual(p.errors,[]);
  }finally{p.close();}
 });
+
+test('every supported team size has matching tactical presets and goalkeeper',async()=>{for(const count of [4,5,6,7,8,9,10,11]){const p=await page({fixtureTeamSize:count,defaults:{team_size:count}});try{const d=p.w.document;d.querySelector('.nav-btn[data-page="page-lineup"]').click();await wait(()=>p.w.TK7Tactics&&!d.querySelector('#lineup-pitch').inert);const select=d.querySelector('#formation-chips');for(const option of [...select.options]){select.value=option.value;select.dispatchEvent(new p.w.Event('change'));assert.equal(d.querySelectorAll('#lineup-pitch .pitch-slot').length,count);assert.equal(p.w.TK7Tactics.snapshot().players.length,count);assert.equal(option.value.split('-').reduce((n,v)=>n+Number(v),1),count);}assert.deepEqual(p.errors,[]);}finally{p.close();}}});

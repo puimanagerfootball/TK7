@@ -62,12 +62,12 @@ export function createHandler(env,fetcher=fetch){
    actorName||='LINE user · '+identity.sub.slice(-6);
    const filter=filterOf(a);
    if(b.action==='dates'){
-    const sessions=await db('tk7_signup_sessions?select=id,match_date,is_open,start_time,time_per_match&'+filter+'&is_open=eq.true&match_date=gte.'+bangkokToday()+'&order=match_date');
-    const dates=sessions.filter(isRegistrationOpen).map(s=>({id:s.id,date:s.match_date,label:thaiDate(s.match_date),startTime:String(s.start_time||'20:00').slice(0,5),timePerMatch:s.time_per_match||8,isOpen:true}));
+    const sessions=await db('tk7_signup_sessions?select=id,match_date,is_open,start_time,time_per_match,team_size&'+filter+'&is_open=eq.true&match_date=gte.'+bangkokToday()+'&order=match_date');
+    const dates=sessions.filter(isRegistrationOpen).map(s=>({id:s.id,date:s.match_date,label:thaiDate(s.match_date),teamSize:globalThis.TK7Venue.teamSize(s),startTime:String(s.start_time||'20:00').slice(0,5),timePerMatch:s.time_per_match||8,isOpen:true}));
     return reply({venue:a.venue,venues:a.venues,account:{name:profileStatus==='ready'?actorName:null,status:profileStatus},dates});
    }
    if(!uuid(b.sessionId))return reply({error:L('กรุณาเลือกวันแข่งขัน','Please choose a match date')},400);
-   const sessions=await db('tk7_signup_sessions?select=id,match_date,teams,is_open,start_time,revision&'+filter+'&id=eq.'+b.sessionId);const s=sessions[0];
+   const sessions=await db('tk7_signup_sessions?select=id,match_date,teams,is_open,start_time,revision,team_size&'+filter+'&id=eq.'+b.sessionId);const s=sessions[0];
    if(!s)return reply({error:L('ไม่พบวันแข่งขันนี้','Match date not found')},404);
    if(b.action==='roster'){
     const rosterUnchanged=Number.isSafeInteger(b.knownRosterRevision)&&b.knownRosterRevision===s.revision;
@@ -86,7 +86,7 @@ export function createHandler(env,fetcher=fetch){
      rosterUnchanged?{rosterUnchanged:true}:db('rpc/tk7_read_roster',{p_session:s.id}),
      readSchedule().catch(()=>({}))
     ]);
-    return reply({...roster,venue:a.venue,isOpen:(roster.isOpen??s.is_open)&&isRegistrationOpen(s),...fixture});
+    return reply({...roster,teamSize:globalThis.TK7Venue.teamSize(s),venue:a.venue,isOpen:(roster.isOpen??s.is_open)&&isRegistrationOpen(s),...fixture});
    }
    if(b.action==='log'){
     const rows=await db('tk7_signup_log?select=actor_name,action,detail,created_at&session_id=eq.'+s.id+'&order=created_at.desc&limit='+(b.all===true?200:3));
@@ -108,7 +108,7 @@ export function createHandler(env,fetcher=fetch){
    const mutate=(rpc,args)=>db('rpc/tk7_secure_mutation',{p_rpc:rpc,p_args:args,p_actor:identity.sub,p_name:actorName,p_action:action,p_detail:detail.slice(0,300)});
    let result;
    if(b.action==='register'){
-    if(!Array.isArray(b.names)||b.names.length<1||b.names.length>7||b.names.some(n=>typeof n!=='string'||!n.trim()||n.length>40||/[\u0000-\u001f\u007f]/.test(n))||!COLOR_SLUGS.includes(b.team)||!s.teams.includes(b.team))return reply({error:L('กรุณาตรวจสอบชื่อและสี','Please check the names and colour')},400);
+    if(!Array.isArray(b.names)||b.names.length<1||b.names.length>globalThis.TK7Venue.teamSize(s)||b.names.some(n=>typeof n!=='string'||!n.trim()||n.length>40||/[\u0000-\u001f\u007f]/.test(n))||!COLOR_SLUGS.includes(b.team)||!s.teams.includes(b.team))return reply({error:L('กรุณาตรวจสอบชื่อและสี','Please check the names and colour')},400);
     result=await mutate('tk7_signup_batch',{p_session:s.id,p_request:b.requestId,p_owner:identity.sub,p_team:b.team,p_names:b.names});
    }else if(['move','swap','cancel'].includes(b.action)){
     if(!uuid(b.entryId)||!Number.isSafeInteger(b.revision)||(b.action==='swap'&&!uuid(b.otherId))||(b.action==='move'&&!COLOR_SLUGS.includes(b.team)))return reply({error:L('ข้อมูลไม่ถูกต้อง','Invalid data')},400);
@@ -117,7 +117,7 @@ export function createHandler(env,fetcher=fetch){
     if(!COLOR_SLUGS.includes(b.from)||!COLOR_SLUGS.includes(b.team)||b.from===b.team||!Number.isSafeInteger(b.revision))return reply({error:L('ข้อมูลไม่ถูกต้อง','Invalid data')},400);
     result=await mutate('tk7_team_action',{p_session:s.id,p_request:b.requestId,p_actor:identity.sub,p_revision:b.revision,p_action:'recolor',p_entries:null,p_team:b.team,p_from:b.from});
    }else if(b.action==='bulk'){
-    if(!['cancel','move'].includes(b.op)||!Array.isArray(b.entryIds)||b.entryIds.length<1||b.entryIds.length>70||!b.entryIds.every(uuid)||!Number.isSafeInteger(b.revision)||(b.op==='move'&&!COLOR_SLUGS.includes(b.team)))return reply({error:L('ข้อมูลไม่ถูกต้อง','Invalid data')},400);
+    if(!['cancel','move'].includes(b.op)||!Array.isArray(b.entryIds)||b.entryIds.length<1||b.entryIds.length>110||!b.entryIds.every(uuid)||!Number.isSafeInteger(b.revision)||(b.op==='move'&&!COLOR_SLUGS.includes(b.team)))return reply({error:L('ข้อมูลไม่ถูกต้อง','Invalid data')},400);
     result=await mutate('tk7_team_action',{p_session:s.id,p_request:b.requestId,p_actor:identity.sub,p_revision:b.revision,p_action:'bulk_'+b.op,p_entries:b.entryIds,p_team:b.op==='move'?b.team:null,p_from:null});
    }else return reply({error:'Unknown action'},400);
    return reply({...result,message:L('บันทึกแล้ว ✓','Saved ✓')});

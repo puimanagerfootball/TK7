@@ -167,7 +167,7 @@
                 const finalOrder = getFinalShuffledOrder();
                 if (!finalOrder) return;
                 const templateId = document.getElementById('template-selector').value;
-                const settings = { timePerMatch: duration, startTime, activeTeams: finalOrder, templateId };
+                const settings = { playersPerTeam:targetDay?.settings?.playersPerTeam??(targetDay?7:currentVenue.teamSize), timePerMatch: duration, startTime, activeTeams: finalOrder, templateId };
                 const finalSchedule = buildScheduleFromTeamOrder(finalOrder, templateId);
                 if (button) button.textContent = 'กำลังบันทึกตาราง…';
                 if (!await flushScoreSave(date) || formSnapshot() !== snapshot) return;

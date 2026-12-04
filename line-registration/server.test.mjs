@@ -10,7 +10,7 @@ const env={TK7_APP_ORIGIN:'https://example.test',LINE_LOGIN_CHANNEL_ID:'20122788
 const sid=crypto.randomUUID(),entry=crypto.randomUUID();
 const req=(body,path='',origin=env.TK7_APP_ORIGIN)=>new Request('https://edge.test/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
 const ok=data=>new Response(JSON.stringify(data));
-function harness({identity={sub:'Uverified',name:'Pui'},verifyStatus=200,replayed=false,settings=[{group_id:'legacy-dataset',environment:'production'}],missingSession=false,dbError=false,profile={userId:"Uabc123",displayName:"Pui Profile"},profileStatus=200,scheduleDay=null,readGate=null,quotaAllowed=true,matchDate='2099-11-06',venue='tk7',venueRows=null}={}){
+function harness({identity={sub:'Uverified',name:'Pui'},verifyStatus=200,replayed=false,settings=[{group_id:'legacy-dataset',environment:'production'}],missingSession=false,dbError=false,profile={userId:"Uabc123",displayName:"Pui Profile"},profileStatus=200,scheduleDay=null,readGate=null,quotaAllowed=true,matchDate='2099-11-06',venue='tk7',venueRows=null,teamSize=7}={}){
  const calls=[],writes=[];
  const handler=createHandler(env,async(url,options={})=>{
   calls.push(url);assert.ok(!url.includes('/v2/bot/'),'must never call a LINE Bot API');
@@ -30,7 +30,7 @@ function harness({identity={sub:'Uverified',name:'Pui'},verifyStatus=200,replaye
   if(url.includes('tk7_signup_sessions?')){
    assert.match(url,/group_id=eq.legacy-dataset&environment=eq.production/);
    if(missingSession||new URL(url).searchParams.get('venue_id')!=='eq.'+venue)return ok([]);
-   return ok([{id:sid,match_date:matchDate,is_open:true,start_time:'20:15:00',time_per_match:8,revision:1,teams:['green','red','purple']}]);
+   return ok([{id:sid,team_size:teamSize,match_date:matchDate,is_open:true,start_time:'20:15:00',time_per_match:8,revision:1,teams:['green','red','purple']}]);
   }
   if(url.includes('match_days?')){if(readGate)await readGate('schedule');assert.ok(url.endsWith('match_date=eq.'+matchDate+'&limit=1'));return ok(scheduleDay?[scheduleDay]:[]);}
   if(url.endsWith('rpc/tk7_read_roster')){if(readGate)await readGate('roster');return ok({revision:1,entries:[{id:entry,name:'Alex',team:'green',slot:1}]});}
@@ -95,7 +95,7 @@ test('a poll with unchanged roster and fixture revisions skips both full reads',
  const {handler,calls}=harness({scheduleDay:{updated_at:version}});
  const response=await handler(req({action:'roster',sessionId:sid,idToken:'valid',knownRosterRevision:1,knownScheduleVersion:version}));
  assert.equal(response.status,200);
- assert.deepEqual(await response.json(),{rosterUnchanged:true,venue:globalThis.TK7Venue.legacy,isOpen:true,scheduleVersion:version});
+ assert.deepEqual(await response.json(),{rosterUnchanged:true,teamSize:7,venue:globalThis.TK7Venue.legacy,isOpen:true,scheduleVersion:version});
  assert.ok(calls.some(url=>url.includes('match_days?select=updated_at&')));
  assert.ok(!calls.some(url=>url.endsWith('rpc/tk7_read_roster')||url.includes('select=match_date,settings,schedule')));
 });
@@ -204,3 +204,5 @@ test('unknown actions and oversized tokens never reach LINE or the database',asy
 test('mutations use one atomic audit endpoint rather than a separate best-effort log write',async()=>{const {handler,calls}=harness();await handler(req({action:'register',idToken:'valid',sessionId:sid,requestId:crypto.randomUUID(),team:'green',names:['Alex']}));assert.equal(calls.filter(x=>x.endsWith('/rpc/tk7_secure_mutation')).length,1);assert.ok(!calls.some(x=>x.endsWith('/tk7_signup_log')))});
 test('wrong content type and oversized streamed data do not call external services',async()=>{const {handler,calls}=harness();const base={method:'POST',headers:{Origin:env.TK7_APP_ORIGIN,'Content-Type':'text/plain'},body:'{}'};assert.equal((await handler(new Request('https://edge.test',base))).status,415);base.headers['Content-Type']='application/json';base.body=JSON.stringify({x:'x'.repeat(21000)});assert.equal((await handler(new Request('https://edge.test',base))).status,413);assert.equal(calls.length,0)});
 test('control characters in player names are rejected without a mutation',async()=>{const {handler,writes}=harness();const response=await handler(req({action:'register',idToken:'valid',sessionId:sid,requestId:crypto.randomUUID(),team:'green',names:['Alex\nAdmin: approved']}));assert.equal(response.status,400);assert.equal(writes.length,0)});
+
+test('registration validates against the session capacity rather than seven',async()=>{for(const size of [5,11]){const {handler}=harness({teamSize:size});const body={action:'register',sessionId:sid,idToken:'valid',requestId:crypto.randomUUID(),team:'green',names:Array.from({length:size},(_,i)=>'Name '+i)};assert.equal((await handler(req(body))).status,200);assert.equal((await handler(req({...body,requestId:crypto.randomUUID(),names:[...body.names,'extra']}))).status,400);}});

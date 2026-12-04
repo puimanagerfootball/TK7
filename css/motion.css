@@ -287,3 +287,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #page-lineup .lineup-selected-route button{min-height:28px;height:28px;padding:3px 8px}
 #page-lineup .page-header{margin-bottom:10px}
 @media(max-width:600px){#page-lineup > .lineup-team-card{padding:8px 10px}#page-lineup > .lineup-stage-card{padding:8px}#page-lineup .lineup-team-dot{max-width:30px}#page-lineup .lineup-stage-card :is(.slot-dot,.slot-dot-face,.slot-dot-lip){width:40px;height:40px}#page-lineup .lineup-stage-card .slot-name{font-size:11px}}
+
+#page-lineup .lineup-large-team :is(.slot-dot,.slot-dot-face,.slot-dot-lip){width:32px;height:32px}#page-lineup .lineup-large-team .pitch-slot{width:54px}#page-lineup .lineup-large-team .slot-name{max-width:54px;font-size:10px}

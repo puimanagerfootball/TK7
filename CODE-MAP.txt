@@ -104,3 +104,8 @@ GitHub CI ตรวจว่าผลลัพธ์ตรงกับต้น�
 - การนำเข้าจาก LINE ต้องแสดงผลตรวจสอบและยืนยันก่อนเขียน
 - ไม่ใส่ service-role key หรือ LINE token ใน browser assets/logs
 - ไม่ใช้ข้อมูลจริงในการทดสอบลบหรือแก้ฐานข้อมูล
+
+จำนวนผู้เล่น 4–11 คน: team_size ในสนามและ session, playersPerTeam ใน settings ของตาราง
+ตั้งค่าที่ js/account.js → tk7_save_venue_settings; session เก็บค่าขณะเปิดวันใหม่และไม่เปลี่ยนย้อนหลัง
+แผน src/app/10-lineup.js; ลงชื่อ/สรุป/นำเข้าใช้ขนาดของ session; migration 20261204135116_player_team_size.sql
+ฐานข้อมูลจับคู่ capacity ของตาราง/ลงชื่อด้วย 20261204135550_fixture_team_size_consistency.sql

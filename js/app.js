@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.2.21) */
+/* TK7 app logic (Ver 7.3.0) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -1214,8 +1214,14 @@
 
 // Source: src/app/10-lineup.js
 // --- SECTION: LINEUP ---
+        function lineupTeamSize(){const day=appData[currentDateKey];return window.TK7Venue.teamSize({teamSize:day?(day.settings?.playersPerTeam??7):currentVenue.teamSize});}
+        function getLineupFormations(){
+            const count=lineupTeamSize();if(count===7)return FORMATIONS;
+            const plans={4:[[1,1,1],[2,1]],5:[[2,1,1],[1,2,1],[2,2]],6:[[2,2,1],[2,1,2],[3,1,1]],8:[[3,3,1],[2,3,2],[3,2,2]],9:[[3,3,2],[3,4,1],[2,4,2]],10:[[3,4,2],[4,3,2],[3,3,3]],11:[[4,4,2],[4,3,3],[3,5,2]]};
+            return plans[count].map(rows=>({id:rows.join('-'),name:rows.join('-'),slots:[{id:'GK',label:'GK',x:50,y:90},...rows.flatMap((n,row)=>Array.from({length:n},(_,i)=>({id:'R'+row+'P'+i,label:(row===0?'D':row===rows.length-1?'F':'M')+(i+1),x:n===1?50:18+i*64/(n-1),y:rows.length===2?(row===0?68:28):[70,47,22][row]})))]}));
+        }
         function getCurrentFormation() {
-            return FORMATIONS.find(f => f.id === lineupFormationId) || FORMATIONS[0];
+            const formations=getLineupFormations();return formations.find(f => f.id === lineupFormationId) || formations[0];
         }
 
         function getLineupTeamOptions() {
@@ -1229,7 +1235,7 @@
         }
 
         function lineupDraftKey(teamSlug = lineupTeamSlug) {
-            return currentVenue.id+'|'+teamSlug;
+            return currentVenue.id+'|'+lineupTeamSize()+'|'+teamSlug;
         }
 
         function rememberLineupDraft() {
@@ -1241,7 +1247,7 @@
 
         function loadLineupStateForCurrent() {
             const draft = lineupDrafts[lineupDraftKey()];
-            lineupFormationId = draft?.formationId || '2-3-1';
+            const formations=getLineupFormations();lineupFormationId = formations.some(f=>f.id===draft?.formationId)?draft.formationId:formations[0].id;
             const formation = getCurrentFormation();
             lineupNames = emptyNamesForFormation(formation);
             if (draft?.names) {
@@ -1273,7 +1279,7 @@
             });
 
             const formBox = document.getElementById('formation-chips');
-            formBox.innerHTML = FORMATIONS.map(f =>
+            formBox.innerHTML = getLineupFormations().map(f =>
                 `<option value="${f.id}" ${f.id === lineupFormationId ? 'selected' : ''}>${f.name}</option>`
             ).join('');
             formBox.onchange = () => {
@@ -1369,6 +1375,7 @@
                 }
                 pitch.appendChild(el);
             });
+            pitch.classList.toggle('lineup-large-team',lineupTeamSize()>=9);
             applyLineupPieceStyles(pitch, lineupTeamSlug);
             window.TK7Tactics?.mount(pitch, currentVenue.id+':'+lineupTeamSlug + ':' + lineupFormationId, {
                 venue:{...currentVenue},
@@ -1691,7 +1698,7 @@
                 const finalOrder = getFinalShuffledOrder();
                 if (!finalOrder) return;
                 const templateId = document.getElementById('template-selector').value;
-                const settings = { timePerMatch: duration, startTime, activeTeams: finalOrder, templateId };
+                const settings = { playersPerTeam:targetDay?.settings?.playersPerTeam??(targetDay?7:currentVenue.teamSize), timePerMatch: duration, startTime, activeTeams: finalOrder, templateId };
                 const finalSchedule = buildScheduleFromTeamOrder(finalOrder, templateId);
                 if (button) button.textContent = 'กำลังบันทึกตาราง…';
                 if (!await flushScoreSave(date) || formSnapshot() !== snapshot) return;

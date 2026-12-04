@@ -20,7 +20,7 @@ function tk7RecoverLineAccount(account,{sdk,location,storage,liffId,manual=false
  }else{sdk.logout();sdk.login({redirectUri:url.href})}
  return true;
 }
-// TK7 LIFF: ผู้เล่นเลือกสีเอง สีละ 7 คน · ลงให้เพื่อนได้ · ย้าย / สลับ / ยกเลิก
+// TK7 LIFF: ผู้เล่นเลือกสีเอง จำนวนคนตามสนาม · ลงให้เพื่อนได้ · ย้าย / สลับ / ยกเลิก
 // เปิด register.html?demo=1 เพื่อดูหน้าตาโดยไม่ต้องเชื่อม LINE
 (()=>{
 const $=id=>document.getElementById(id);
@@ -30,20 +30,20 @@ const I18N={
  th:{title:"เลือกสีเสื้อ แล้วลงชื่อ",relogin:"กำลังเข้าสู่ระบบใหม่…",down:"ระบบไม่พร้อม กรุณาลองใหม่",closedShort:" · ปิดแล้ว",start:"เริ่ม {t} น.",perMatch:"{n} นาที/แมตช์",teams:"{t} ทีม · {p} คน",closed:"ปิดรับลงชื่อแล้ว",
   joinColor:"ลงชื่อสี{c}",closedCta:"ปิดรับแล้ว",full:"เต็มแล้ว ✓",joinLeft:"＋ ลงสีนี้ (ว่าง {n})",openTeam:"＋ เปิดทีมสี{c}",openSec:"ทีมที่เปิดแล้ว",otherSec:"สีอื่น · แตะเพื่อเปิดทีมใหม่",firstSec:"ยังไม่มีใครลง · เลือกสีเปิดทีมแรกได้เลย",closedEmpty:"ปิดรับลงชื่อแล้ว และยังไม่มีรายชื่อ",
   addFriend:"＋ เพิ่มชื่อเพื่อน",confirmJoin:"ยืนยันลงสี{c} ({n} คน)",needName:"ใส่ชื่ออย่างน้อย 1 ชื่อ",friend:"ชื่อเพื่อน",you:"ชื่อของคุณ",removeRow:"ลบช่องนี้",dupNames:"มีชื่อซ้ำกันในรายการ",onlyLeft:"สีนี้ว่างแค่ {n} ที่",saving:"กำลังบันทึก…",joined:"ลงชื่อสำเร็จ",
-  seatsInfo:"ว่าง {n} จาก 7 ที่",has:" · มี ",joinHint:"ใช้ชื่อเล่นได้ · แจ้งและขออนุญาตเพื่อนก่อนลงชื่อ · รายชื่อแชร์ร่วมกันและเก็บ 30 วันหลังแข่ง",cancel:"ยกเลิก",pickTarget:"เลือกสีปลายทาง หรือคนที่จะสลับ",moveTo:"ย้ายไปสี{c}",swapWith:"สลับกับ {n}",orSwap:"หรือสลับกับ",saved:"บันทึกแล้ว",
+  seatsInfo:"ว่าง {n} จาก {max} ที่",has:" · มี ",joinHint:"ใช้ชื่อเล่นได้ · แจ้งและขออนุญาตเพื่อนก่อนลงชื่อ · รายชื่อแชร์ร่วมกันและเก็บ 30 วันหลังแข่ง",cancel:"ยกเลิก",pickTarget:"เลือกสีปลายทาง หรือคนที่จะสลับ",moveTo:"ย้ายไปสี{c}",swapWith:"สลับกับ {n}",orSwap:"หรือสลับกับ",saved:"บันทึกแล้ว",
   removeName:"ยกเลิกชื่อ {n}",tapAgain:"แตะอีกครั้งเพื่อยืนยันยกเลิก",inColor:"อยู่สี{c} · ลำดับ {n}",moveLabel:"ย้ายไปสี",close:"ปิด",noConfig:"ยังไม่ได้ตั้งค่า LIFF ID และ API",noDates:"ยังไม่มีวันเปิดรับลงชื่อ\nรอผู้ดูแลเปิดวันแข่งในเว็บ TK7",connFail:"เชื่อมต่อไม่สำเร็จ: ",refresh:"รีเฟรชรายชื่อ",selected:"เลือก {n} คน",moveSel:"ย้ายไปสี…",cancelSel:"ยกเลิกชื่อ",swapSel:"สลับ…",clearSel:"ล้างที่เลือก",moveSelTitle:"ย้าย {n} คนไปสี",cancelConfirm:"แตะอีกครั้ง: ยกเลิก {n} ชื่อ",recolorTitle:"เปลี่ยนสีทีม{c}ทั้งทีม",recolorHint:"สีที่มีคนอยู่แล้ว = สลับสีกันทั้งทีม",recolorTo:"เปลี่ยนเป็น",swapTeams:"สลับกับ",moreColors:"＋ สีอื่น ({n})",lessColors:"ซ่อนสีอื่น",tapHint:"แตะชื่อเพื่อเลือก (หลายคนได้) · แตะแถบสีเพื่อย่อ/ขยาย",recolorBtn:"เปลี่ยนสี",ok:"ตกลง",notSaved:"ยังไม่ได้บันทึก",nowLeft:"ตอนนี้สี{c}เหลือว่าง {n} ช่อง",updated:"มีคนอัปเดตรายชื่อ",nAdd:"+ {n} ลงสี{c}",nMove:"{n} ย้ายไปสี{c}",nDel:"− {n} ยกเลิก (สี{c})",nOpen:"เปิดรับลงชื่อแล้ว",nClose:"ปิดรับลงชื่อแล้ว",nMore:"และอีก {n} รายการ",nowFull:"สี{c} เต็มแล้ว",collapseAll:"ย่อทั้งหมด ▴",expandAll:"ขยายทั้งหมด ▾",history:"ประวัติ",seeAll:"ดูทั้งหมด",allTitle:"ประวัติทั้งหมด",emptySlot:"ว่าง",historyTitle:"แก้ไขล่าสุด 3 รายการ",noHistory:"ยังไม่มีประวัติ"},
  en:{title:"Pick a shirt colour & sign up",relogin:"Signing in again…",down:"Service unavailable, please try again",closedShort:" · closed",start:"Kick-off {t}",perMatch:"{n} min/match",teams:"{t} teams · {p} players",closed:"Registration closed",
   joinColor:"Join {c}",closedCta:"Closed",full:"Full ✓",joinLeft:"＋ Join ({n} left)",openTeam:"＋ Start {c} team",openSec:"Open teams",otherSec:"Other colours · tap to start a new team",firstSec:"No one yet · pick a colour to start the first team",closedEmpty:"Registration closed, no players yet",
   addFriend:"＋ Add a friend",confirmJoin:"Join {c} ({n} players)",needName:"Enter at least 1 name",friend:"Friend's name",you:"Your name",removeRow:"Remove",dupNames:"Duplicate names in the list",onlyLeft:"Only {n} spots left in this colour",saving:"Saving…",joined:"Signed up",
-  seatsInfo:"{n} of 7 spots left",has:" · ",joinHint:"Nicknames welcome · ask friends before adding them · shared names are kept for 30 days after the match",cancel:"Cancel",pickTarget:"Choose a colour or a player to swap",moveTo:"Move to {c}",swapWith:"Swap with {n}",orSwap:"Or swap with",saved:"Saved",
+  seatsInfo:"{n} of {max} spots left",has:" · ",joinHint:"Nicknames welcome · ask friends before adding them · shared names are kept for 30 days after the match",cancel:"Cancel",pickTarget:"Choose a colour or a player to swap",moveTo:"Move to {c}",swapWith:"Swap with {n}",orSwap:"Or swap with",saved:"Saved",
   removeName:"Remove {n}",tapAgain:"Tap again to confirm",inColor:"{c} · spot {n}",moveLabel:"Move to",close:"Close",noConfig:"LIFF ID / API not configured",noDates:"No match open for sign-up yet\nPlease wait for the admin",connFail:"Connection failed: ",refresh:"Refresh",selected:"{n} selected",moveSel:"Move to…",cancelSel:"Remove",swapSel:"Swap…",clearSel:"Clear",moveSelTitle:"Move {n} to",cancelConfirm:"Tap again: remove {n}",recolorTitle:"Change {c} team colour",recolorHint:"A colour that already has players = swap the two teams",recolorTo:"Change to",swapTeams:"Swap with",moreColors:"＋ Other colours ({n})",lessColors:"Hide other colours",tapHint:"Tap names to select (multiple) · tap the colour bar to collapse/expand",recolorBtn:"Colour",ok:"OK",notSaved:"Not saved",nowLeft:"{c} now has {n} spot(s) left",updated:"The list was updated",nAdd:"+ {n} joined {c}",nMove:"{n} moved to {c}",nDel:"− {n} left ({c})",nOpen:"Registration opened",nClose:"Registration closed",nMore:"and {n} more",nowFull:"{c} is now full",collapseAll:"Collapse all ▴",expandAll:"Expand all ▾",history:"History",seeAll:"See all",allTitle:"All changes",emptySlot:"open",historyTitle:"Latest 3 changes",noHistory:"No changes yet"}
 };
 const LANG_KEY="tk7.lang";
 let lang=(()=>{try{const v=localStorage.getItem(LANG_KEY);if(v==='th'||v==='en')return v}catch{}const n=(navigator.language||"th").toLowerCase();return n.startsWith("th")?"th":"en"})();
-const T=(k,v={})=>String((I18N[lang]||I18N.th)[k]??I18N.th[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??"");
+const T=(k,v={})=>String((I18N[lang]||I18N.th)[k]??I18N.th[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??(x==='max'?MAX:""));
 const label=slug=>{const c=COLORS.find(c=>c[0]===slug);return c?(lang==="en"?c[2]:c[1]):slug};
 const dateLabel=d=>{try{return new Date(d+"T00:00:00+07:00").toLocaleDateString(lang==="en"?"en-GB":"th-TH",{weekday:"short",day:"numeric",month:"short",timeZone:"Asia/Bangkok"})}catch{return d}};
-const MAX=7;
+let MAX=7;
 const demo=new URLSearchParams(location.search).has("demo");
 let dates=[],sessionId="",roster=null,busy=false,loadSeq=0,myName="",showMore=false;
 let venueId=window.TK7_REQUESTED_VENUE||'tk7',venueOptions=[];
@@ -198,7 +198,7 @@ function teamCard(slug){
    text:!roster.isOpen?T("closedCta"):full?T("full"):active?T("joinLeft",{n:MAX-players.length}):T("openTeam",{c:label(slug)})}));
   return card;
  }
- // เตรียมไว้ 7 ช่องทุกการ์ด (ขนาดเท่ากัน) · ช่องว่างแตะเพื่อลงชื่อ
+ // เตรียมช่องตามจำนวนผู้เล่นทุกการ์ด (ขนาดเท่ากัน) · ช่องว่างแตะเพื่อลงชื่อ
  {
   const list=el("div",{class:"plist"});
   for(let slot=1;slot<=MAX;slot++){
@@ -257,7 +257,7 @@ function colorGrid(exclude,onPick,{swapOk}={}){
  for(const [slug] of COLORS){
   if(exclude.includes(slug)||!roster.teams.includes(slug))continue;
   const n=roster.entries.filter(e=>e.team===slug).length;
-  const b=el("button",{type:"button",class:"c-"+slug,disabled:swapOk?null:(n>=MAX?true:null)},el("div",{text:label(slug)}),el("small",{text:n+"/7"}));
+  const b=el("button",{type:"button",class:"c-"+slug,disabled:swapOk?null:(n>=MAX?true:null)},el("div",{text:label(slug)}),el("small",{text:n+"/"+MAX}));
   b.onclick=()=>onPick(slug,n);grid.append(b);
  }
  return grid;
@@ -312,7 +312,7 @@ function openRegister(slug){
   if(entry.slots(fields)>=left)return;
   const input=el("input",{type:"text",maxlength:"40",placeholder:rows.children.length?T("friend"):T("you"),value:v,autocomplete:"off",enterkeyhint:"done"});
   input.oninput=sync;
-  const quantity=entry.quantity({el,english:lang==='en',onchange:sync});
+  const quantity=entry.quantity({el,max:MAX,english:lang==='en',onchange:sync});
   const field={input,quantity};
   const del=el("button",{type:"button","aria-label":T("removeRow"),text:"✕",onclick:()=>{
    row.remove();fields.splice(fields.indexOf(field),1);if(!fields.length)addRow();sync();
@@ -353,7 +353,7 @@ function openManage(player){
  for(const [slug] of COLORS){
   if(slug===player.team||!viewed.teams.includes(slug))continue;
   const n=viewed.entries.filter(e=>e.team===slug).length;
-  const b=el("button",{type:"button",class:"c-"+slug,"aria-pressed":"false",disabled:n>=MAX?true:null},el("div",{text:label(slug)}),el("small",{text:n+"/7"}));
+  const b=el("button",{type:"button",class:"c-"+slug,"aria-pressed":"false",disabled:n>=MAX?true:null},el("div",{text:label(slug)}),el("small",{text:n+"/"+MAX}));
   b.onclick=()=>pick({action:"move",team:slug},b);moveGrid.append(b);
  }
  const others=viewed.entries.filter(e=>e.team!==player.team);
@@ -418,7 +418,8 @@ async function loadRosterNow(showSkeleton=false){
   const {rosterUnchanged,...result}=await api("roster",payload);if(seq!==loadSeq||sid!==sessionId)return;
   const next={...(rosterUnchanged?prev:{schedule:prev?.schedule??null,scheduleVersion:prev?.scheduleVersion}),...result,sessionKey:sid};
   if(next.schedule&&next.venue)next.schedule={...next.schedule,venue:next.venue};
-  const changes=prev&&!quiet&&prev.revision!==next.revision?diffRoster(prev,next):[];quiet=false;
+  MAX=window.TK7Venue.teamSize(next);
+ const changes=prev&&!quiet&&prev.revision!==next.revision?diffRoster(prev,next):[];quiet=false;
   if(prev&&Object.keys(next).every(k=>JSON.stringify(prev[k])===JSON.stringify(next[k])))return;
   if(changes.length)fresh=new Set(changes.filter(c=>c.id).map(c=>c.id));
   roster=next;renderBoard();
@@ -498,7 +499,7 @@ async function demoApi(action,p){
  if(action==="dates")return{dates:[{id:"d1",date:"2026-11-06",label:"ศ. 6 พ.ย.",startTime:"20:00",timePerMatch:8,isOpen:true},{id:"d2",date:"2026-11-13",label:"ศ. 13 พ.ย.",startTime:"20:00",timePerMatch:8,isOpen:true}]};
  if(action==="roster")return structuredClone(s);
  if(action==="log")return{log:[{actor_name:"Pui",action:"register",detail:"ลงสีเขียว: ปุ้ย, บอล",created_at:new Date().toISOString()},{actor_name:"แอดมิน",action:"open",detail:"เปิดรับลงชื่อ",created_at:new Date(Date.now()-3600e3).toISOString()}]};
- const free=t=>[1,2,3,4,5,6,7].filter(n=>!s.entries.some(e=>e.team===t&&e.slot===n));
+ const free=t=>Array.from({length:MAX},(_,i)=>i+1).filter(n=>!s.entries.some(e=>e.team===t&&e.slot===n));
  if(action==="register"){const f=free(p.team);if(f.length<p.names.length)throw Error("สีนี้ที่ว่างไม่พอ");p.names.forEach((name,i)=>s.entries.push({id:crypto.randomUUID(),team:p.team,slot:f[i],name}))}
  const a=s.entries.find(e=>e.id===p.entryId);
  if(action==="cancel")s.entries=s.entries.filter(e=>e!==a);

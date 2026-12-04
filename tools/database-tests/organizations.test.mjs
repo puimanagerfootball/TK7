@@ -173,3 +173,56 @@ const putAvatar=(db,path)=>rows(db,"insert into storage.objects(bucket_id,name) 
 const saveAvatar=(db,path,expected=null)=>rows(db,'select public.tk7_set_profile_avatar($1,$2) path',[path,expected]);
 test('personal avatars only allow the signed-in profile and cannot alter role or status',async()=>{const db=await avatarDatabase();try{await login(db,alice);const path=alice+'/'+avatarName;await putAvatar(db,path);assert.equal((await saveAvatar(db,path))[0].path,path);assert.equal((await rows(db,'select role,status from public.profiles where id=$1',[alice]))[0].status,'pending');await assert.rejects(putAvatar(db,bob+'/'+avatarName),/row-level security/);await login(db,bob);await assert.rejects(saveAvatar(db,path),/Own uploaded image/);assert.equal((await rows(db,'delete from storage.objects where name=$1 returning name',[path])).length,0);await login(db,null);await assert.rejects(saveAvatar(db,path),/permission denied/);}finally{await db.close();}});
 test('personal avatars protect referenced files, stale revisions and lost-response retries',async()=>{const db=await avatarDatabase();try{await login(db,alice);const first=alice+'/'+avatarName,next=alice+'/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.png';await putAvatar(db,first);await putAvatar(db,next);await saveAvatar(db,first);assert.equal((await rows(db,'delete from storage.objects where name=$1 returning name',[first])).length,0);await assert.rejects(saveAvatar(db,next),/changed/);await saveAvatar(db,first);await saveAvatar(db,next,first);assert.equal((await rows(db,'delete from storage.objects where name=$1 returning name',[first])).length,1);await assert.rejects(saveAvatar(db,null,first),/changed/);await saveAvatar(db,null,next);assert.equal((await rows(db,'delete from storage.objects where name=$1 returning name',[next])).length,1);}finally{await db.close();}});
+
+test('per-venue team sizes govern registration atomically and preserve existing sessions',async()=>{
+ const db=await logoDatabase();try{
+ await db.exec('reset role');
+ for(const definition of JSON.parse(fs.readFileSync(new URL('./team-size-bootstrap.json',import.meta.url),'utf8')))await db.exec(definition);
+ await db.exec(read('20261204135116_player_team_size.sql'));await db.exec(read('20261204135550_fixture_team_size_consistency.sql'));
+ assert.equal((await rows(db,'select team_size from public.tk7_signup_sessions limit 1'))[0].team_size,7);
+ await login(db,platform);let v=(await rows(db,"select * from public.tk7_venues where id='tk7'"))[0];
+ const save=async n=>(await rows(db,'select public.tk7_save_venue_settings($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) result',[v.organization_id,v.id,v.name,v.map_url,v.default_start_time,v.default_minutes,v.is_visible,v.is_primary,v.default_teams,v.default_template_id,v.updated_at,null,n]))[0].result;
+ v=await save(5);assert.equal(v.team_size,5);
+ await db.exec('reset role');await rows(db,"insert into public.match_days(venue_id,match_date,settings,schedule) values('tk7','2099-02-01','{}','[]')");await login(db,platform);
+
+ const sid=(await rows(db,"select public.tk7_admin_open_session('2099-01-01',8,'20:15',true,'tk7') id"))[0].id;
+ await db.exec('reset role');assert.equal((await rows(db,'select team_size from public.tk7_signup_sessions where id=$1',[sid]))[0].team_size,5);
+ await db.exec('reset role');
+ await rows(db,'select public.tk7_signup_batch($1,gen_random_uuid(),$2,$3,$4)',[sid,'line-owner','green',['a','b','c','d','e']]);
+ await assert.rejects(rows(db,'select public.tk7_signup_batch($1,gen_random_uuid(),$2,$3,$4)',[sid,'line-owner','green',['overflow']]),/Not enough seats/);
+ assert.equal((await rows(db,"select count(*)::int n from public.tk7_signup_entries where session_id=$1",[sid]))[0].n,5);
+ assert.equal((await rows(db,'select public.tk7_read_roster($1) result',[sid]))[0].result.teamSize,5);
+ await db.exec('alter table public.tk7_signup_entries alter column id set default gen_random_uuid();update public.tk7_signup_entries set id=gen_random_uuid() where id is null');
+ const revision=(await rows(db,'select revision from public.tk7_signup_sessions where id=$1',[sid]))[0].revision;
+ await assert.rejects(rows(db,"select public.tk7_admin_import_roster($1,gen_random_uuid(),$2,'2099-01-01',$3)",[sid,revision,JSON.stringify([{team:'green',slots:Array(7).fill('wrong size')}])]),/all team slots/);
+ await rows(db,"select public.tk7_admin_import_roster($1,gen_random_uuid(),$2,'2099-01-01',$3)",[sid,revision,JSON.stringify([{team:'green',slots:Array(5).fill('updated')}])]);
+ assert.equal((await rows(db,"select count(*)::int n from public.tk7_signup_entries where session_id=$1 and name='updated'",[sid]))[0].n,5);
+
+ await login(db,platform);v=await save(11);
+ const oldFixtureSession=(await rows(db,"select public.tk7_admin_open_session('2099-02-01',8,'20:15',true,'tk7') id"))[0].id;
+ await db.exec('reset role');assert.equal((await rows(db,'select team_size from public.tk7_signup_sessions where id=$1',[oldFixtureSession]))[0].team_size,5);
+ await rows(db,"insert into public.match_days(venue_id,match_date,settings,schedule) values('tk7','2099-01-01','{}','[]')");assert.equal((await rows(db,"select settings->>'playersPerTeam' n from public.match_days where venue_id='tk7' and match_date='2099-01-01'"))[0].n,'5');await login(db,platform);
+
+ await rows(db,"select public.tk7_admin_open_session('2099-01-01',8,'20:15',true,'tk7')");
+ await db.exec('reset role');assert.equal((await rows(db,'select team_size from public.tk7_signup_sessions where id=$1',[sid]))[0].team_size,5);
+ await login(db,platform);const big=(await rows(db,"select public.tk7_admin_open_session('2099-01-02',8,'20:15',true,'tk7') id"))[0].id;
+ await db.exec('reset role');await rows(db,'select public.tk7_signup_batch($1,gen_random_uuid(),$2,$3,$4)',[big,'line-owner','green',Array.from({length:11},(_,i)=>'name '+i)]);
+ assert.equal((await rows(db,'select max(slot) n from public.tk7_signup_entries where session_id=$1',[big]))[0].n,11);
+ await assert.rejects(rows(db,'update public.tk7_signup_entries set slot=6 where session_id=$1',[sid]),/Slot exceeds/);
+ await assert.rejects(rows(db,'update public.tk7_signup_sessions set team_size=6 where id=$1',[sid]),/cannot change/);
+ await login(db,staff);await assert.rejects(save(6),/Owner required/);
+ }finally{await db.close();}
+});
+
+test('different owners keep independent capacities and their own LINE imports',async()=>{
+ const db=await logoDatabase();try{
+ await db.exec('reset role');for(const definition of JSON.parse(fs.readFileSync(new URL('./team-size-bootstrap.json',import.meta.url),'utf8')))await db.exec(definition);await db.exec(read('20261204135116_player_team_size.sql'));await db.exec(read('20261204135550_fixture_team_size_consistency.sql'));
+ const org=await approve(db,await apply(db,alice,'Six a side'));let v=await venue(db,alice,org,'alice-six');
+ await login(db,alice,'alice-six');
+ v=(await rows(db,'select public.tk7_save_venue_settings($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) result',[org.id,v.id,v.name,v.map_url,v.default_start_time,v.default_minutes,v.is_visible,v.is_primary,v.default_teams,v.default_template_id,v.updated_at,null,6]))[0].result;
+ const sid=(await rows(db,"select public.tk7_admin_open_session('2099-01-03',8,'20:15',true,'alice-six') id"))[0].id;
+ await rows(db,"select public.tk7_admin_import_roster($1,gen_random_uuid(),0,'2099-01-03',$2)",[sid,JSON.stringify([{team:'green',slots:Array(6).fill('Alice squad')}])]);
+ await db.exec('reset role');assert.equal((await rows(db,'select team_size from public.tk7_signup_sessions where id=$1',[sid]))[0].team_size,6);assert.equal((await rows(db,"select team_size from public.tk7_venues where id='tk7'"))[0].team_size,7);
+ await login(db,bob,'alice-six');await assert.rejects(rows(db,"select public.tk7_admin_import_roster($1,gen_random_uuid(),0,'2099-01-03',$2)",[sid,JSON.stringify([{team:'green',slots:Array(6).fill('other owner')}])]),/denied|Admin required/);
+ }finally{await db.close();}
+});

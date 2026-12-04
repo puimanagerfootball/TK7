@@ -1,8 +1,8 @@
 // Per-name seat quantities shared by the web and LINE registration forms.
 globalThis.TK7NamePaste={
- quantity({el,amount=1,english=false,disabled=false,onchange}){
+ quantity({el,amount=1,max=7,english=false,disabled=false,onchange}){
   const label=english?'Number of spots for this name':'จำนวนที่สำหรับชื่อนี้';
-  const options=Array.from({length:7},(_,i)=>el('option',{value:i+1,text:'×'+(i+1)}));
+  const options=Array.from({length:max},(_,i)=>el('option',{value:i+1,text:'×'+(i+1)}));
   const select=el('select',{class:'tk7l-quantity','aria-label':label,title:label,disabled,onchange},options);
   select.value=String(amount);
   return select;
