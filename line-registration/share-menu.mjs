@@ -1,4 +1,4 @@
-import {buildMenuMessage,shareAvailability,shareErrorText,closeSharedView} from './share-card.mjs?v=7.2.11';
+import {buildMenuMessage,shareAvailability,shareErrorText,closeSharedView} from './share-card.mjs?v=7.2.12';
 export {buildMenuMessage,shareAvailability,shareErrorText,closeSharedView};
 
 const explicitShareView=()=>{

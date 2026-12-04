@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.2.11) */
+/* TK7 app logic (Ver 7.2.12) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -521,6 +521,14 @@
                 userInfo.textContent = '';
             }
 
+            const shortName=document.getElementById('account-short-name'),shortRole=document.getElementById('account-short-role'),avatar=document.getElementById('account-avatar'),trigger=document.getElementById('account-menu-trigger');
+            const displayName=loggedIn?(userProfile?.display_name||currentUser.email?.split('@')[0]||'บัญชี'):'เข้าสู่ระบบ';
+            const compactRole=loggedIn?(isSuperAdmin()?'ผู้ดูแล':canConfigureVenue()?'เจ้าของ':manage?'แอดมิน':'สมาชิก'):'';
+            if(shortName)shortName.textContent=displayName;
+            if(shortRole)shortRole.textContent=compactRole;
+            if(avatar)avatar.textContent=loggedIn?Array.from(displayName)[0].toUpperCase():'👤';
+            if(trigger){trigger.title=loggedIn?displayName+' · '+compactRole:'เข้าสู่ระบบ';trigger.setAttribute?.('aria-label',trigger.title+' · เปิดเมนูบัญชี');}
+
             if (!manage && activePage === 'page-setup') {
                 activePage = 'page-schedule';
                 pages.forEach(page => page.classList.remove('active'));
@@ -551,6 +559,11 @@
             showToast('ตั้งเป็น Superadmin แล้ว');
             refreshAuthUI();
         }
+
+
+        const accountMenu=document.getElementById('account-menu');
+        accountMenu?.addEventListener?.('keydown',event=>{if(event.key==='Escape'){accountMenu.open=false;accountMenu.querySelector('summary')?.focus();}});
+        document.addEventListener?.('click',event=>{if(accountMenu?.open&&!accountMenu.contains(event.target))accountMenu.open=false;});
 
 // Source: src/app/06-date-selection.js
         function updateGenerateButtonForDate(date) {

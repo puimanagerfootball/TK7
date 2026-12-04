@@ -59,3 +59,26 @@
  #app .app-topbar .venue-tools svg,#app .app-topbar .platform-admin-button svg{width:18px;height:18px}
 }
 @media(max-width:360px){#app .app-topbar #auth-section .version-tag{display:none}}
+
+/* Single-row venue navigation with a conventional account dropdown. */
+#app .app-topbar{display:flex;flex-direction:row;align-items:center;gap:8px;padding:6px 12px;min-height:54px}
+#app .app-topbar .venue-toolbar{flex:1;min-width:0;width:auto;min-height:40px;margin:0;padding:0;gap:6px}
+#app .app-topbar .venue-controls{min-width:0;gap:6px}.app-topbar .venue-choice{min-width:0;gap:7px}
+#app .app-topbar .venue-choice select{max-width:100%;min-width:0;padding-right:0;font-size:14px}
+#app .app-topbar .venue-tools{padding:0;gap:5px}
+#app .compact-account{position:relative;flex:none;margin:0;padding:0;border:0;min-width:0}
+#app .compact-account>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:3px 8px 3px 4px;border:1px solid #c5d7bc;border-radius:12px;background:#e3efdc;color:#204f35;cursor:pointer}
+#app .compact-account>summary::-webkit-details-marker{display:none}.account-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#245d3c;color:#fff;font:600 15px/1 Kanit,system-ui,sans-serif;flex:none}
+.account-summary-copy{display:flex;align-items:center;gap:7px;min-width:0}#account-short-name{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}#account-short-role{font-size:11px;color:#4b7156;white-space:nowrap}.account-menu-chevron{width:6px;height:6px;border-bottom:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);margin:0 2px 3px}
+#app .app-topbar #auth-section{position:absolute;right:0;top:calc(100% + 10px);width:280px;max-width:calc(100vw - 24px);min-height:0;padding:14px;display:block;border:1px solid #c5d7bc;border-radius:16px;background:#f5f9f1;box-shadow:0 10px 32px #163c2733;z-index:100}
+#app .app-topbar #auth-section .auth-meta{display:flex;flex-direction:column;align-items:flex-start;width:100%;gap:5px;padding:0 2px 12px;border-bottom:1px solid #d4e2cd}
+#app .app-topbar #auth-section #user-info{order:0;width:100%;font-size:13px;line-height:1.5;max-width:none;white-space:normal;overflow-wrap:anywhere}
+#app .app-topbar #auth-section .version-tag{order:1;display:inline-block;font-size:10px;padding:0;border:0;background:none}
+#app .app-topbar #auth-section .auth-user-controls{display:flex;flex-direction:column;align-items:stretch;gap:7px;width:100%;padding-top:12px}
+#app .app-topbar #auth-section .auth-user-controls>:is(button,.tk7-privacy-button){width:100%;min-width:0;min-height:42px;height:auto;box-sizing:border-box;padding:10px 12px;display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:14px;border-radius:10px;box-shadow:none;margin:0}
+#app .app-topbar #auth-section .auth-control-text,#app .app-topbar #auth-section #logout-btn .label-full{display:inline}#app .app-topbar #auth-section #logout-btn .label-short{display:none}
+#app .app-topbar #auth-section .tk7-auth-label{display:inline-flex;align-items:center;gap:8px}
+#app .compact-account>summary:focus-visible{outline:3px solid #1976b6;outline-offset:2px}#app .compact-account[open]>summary{background:#d4e7ca;border-color:#80aa70}
+@media(max-width:767px){#app .app-topbar{padding:5px 8px;gap:6px;min-height:50px}#app .app-topbar .venue-toolbar{min-height:40px;gap:5px}#app .app-topbar .venue-choice strong{font-size:12px}#app .app-topbar .venue-logo,#app .app-topbar .venue-pitch-icon{width:24px;height:24px}#app .compact-account>summary{position:relative;min-height:38px;padding:3px;gap:0;width:38px;justify-content:center;border-radius:11px}.account-summary-copy{position:absolute;right:-3px;bottom:-3px}#account-short-name{display:none}#account-short-role{max-width:35px;padding:1px 3px;border:1px solid #f1f6ed;border-radius:5px;background:#245d3c;color:#fff;font-size:8px;line-height:1.3}#account-short-role:empty{display:none}.account-menu-chevron{display:none}.account-avatar{width:28px;height:28px;font-size:14px}#app .app-topbar .venue-tools a,#app .app-topbar .venue-tools button,#app .app-topbar .platform-admin-button{width:34px;height:36px;min-height:36px}}
+
+#app .compact-account:not([open])>#auth-section{display:none}
