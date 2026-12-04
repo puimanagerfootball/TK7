@@ -32,3 +32,30 @@
 #app .app-topbar .venue-choice{flex:1;min-width:0;max-width:none}.app-topbar .venue-choice strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #app .app-topbar .venue-tools{border-left:0;padding-left:8px}
 @media(max-width:600px){#app .app-topbar .venue-toolbar{padding:7px 10px;gap:6px}#app .app-topbar .venue-controls{padding:0}#app .app-topbar .venue-choice{gap:7px}#app .app-topbar .venue-tools{padding-left:5px}}
+
+/* Compact, aligned account and venue rows share one header surface. */
+#app .app-topbar{background:#f1f6ed;border-color:#c5d7bc;box-shadow:0 2px 8px #14321812}
+#app .app-topbar #auth-section{padding:6px 14px;gap:10px;border-bottom:1px solid #dce7d5;min-height:46px}
+#app .app-topbar #auth-section .auth-meta{display:flex;flex-direction:row;align-items:center;gap:8px;min-width:0}
+#app .app-topbar #auth-section #user-info{order:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .app-topbar #auth-section .version-tag{order:1;flex:none}
+#app .app-topbar .venue-toolbar{padding:5px 14px;gap:6px;min-height:46px}
+#app .app-topbar .venue-controls{gap:10px}.app-topbar .venue-choice{align-items:center}
+#app .app-topbar .venue-tools{padding-left:0;gap:6px}
+#app .app-topbar .venue-tools a,#app .app-topbar .venue-tools button,#app .app-topbar .platform-admin-button{width:36px;height:36px;min-height:36px;border-radius:10px}
+#app .app-topbar .venue-logo,#app .app-topbar .venue-pitch-icon{width:26px;height:26px}
+@media(max-width:767px){
+ #app .app-topbar #auth-section{padding:5px 10px;gap:8px;min-height:44px}
+ #app .app-topbar #auth-section .auth-meta{flex-direction:row;gap:6px;min-width:0;width:auto}
+ #app .app-topbar #auth-section #user-info{width:auto;max-width:100%;font-size:11px;line-height:1.3}
+ #app .app-topbar #auth-section .version-tag{font-size:9px;line-height:1.3;opacity:.8}
+ #app .app-topbar #auth-section .auth-user-controls{gap:5px;align-items:center}
+ #app .app-topbar #auth-section .auth-user-controls>:is(button,.tk7-privacy-button){height:34px;min-height:34px;min-width:34px;width:34px;border-radius:9px;box-shadow:none;padding:4px}
+ #app .app-topbar #auth-section .auth-user-controls>:is(#logout-btn,#login-btn){width:auto;padding-inline:8px;margin-left:0}
+ #app .app-topbar .venue-toolbar{padding:4px 10px;min-height:44px}
+ #app .app-topbar .venue-choice{gap:7px}.app-topbar .venue-choice strong{font-size:13px;line-height:1.35}
+ #app .app-topbar .venue-tools a,#app .app-topbar .venue-tools button,#app .app-topbar .platform-admin-button{height:36px;min-height:36px;width:36px}
+ #app .app-topbar .venue-tools .tk7-icon,#app .app-topbar .platform-admin-button .tk7-icon{width:18px;height:18px;font-size:18px}
+ #app .app-topbar .venue-tools svg,#app .app-topbar .platform-admin-button svg{width:18px;height:18px}
+}
+@media(max-width:360px){#app .app-topbar #auth-section .version-tag{display:none}}
