@@ -141,3 +141,8 @@
 #app .compact-account .account-avatar{width:34px;height:34px;background:#fff;color:#245d3c;font-size:18px}
 #app .compact-account .account-avatar-image{width:34px;height:34px;object-fit:cover;border-radius:8px;background:#fff}
 @media(max-width:767px){#app .app-topbar .venue-logo,#app .app-topbar .venue-pitch-icon{width:50px;height:50px;padding:2px;border-radius:12px}}
+
+/* Profile and venue identity have matching outer dimensions. */
+#app .compact-account>summary,#app .compact-account[open]>summary{width:60px;height:60px;min-width:60px;min-height:60px;padding:2px;border-radius:50%;background:#fff;overflow:hidden}
+#app .compact-account .account-avatar,#app .compact-account .account-avatar-image{width:54px;height:54px;flex:0 0 54px;border-radius:50%;background:#fff;object-fit:cover;font-size:24px}
+@media(max-width:767px){#app .compact-account>summary,#app .compact-account[open]>summary{width:50px;height:50px;min-width:50px;min-height:50px}#app .compact-account .account-avatar,#app .compact-account .account-avatar-image{width:44px;height:44px;flex-basis:44px;font-size:21px}}
