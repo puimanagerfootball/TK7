@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.3) */
+/* TK7 app logic (Ver 7.3.4) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -1365,7 +1365,8 @@
                 venue:{...currentVenue},
                 teamName: TEAMS.find(team => team.slug === lineupTeamSlug)?.name || lineupTeamSlug,
                 formation: formation.name,
-                onFormationChange:updateLineupFormationLabel
+                onFormationChange:updateLineupFormationLabel,
+                onEditName:beginEditLineupSlot
             });
         }
 

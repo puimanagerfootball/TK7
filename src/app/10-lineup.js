@@ -145,7 +145,8 @@
                 venue:{...currentVenue},
                 teamName: TEAMS.find(team => team.slug === lineupTeamSlug)?.name || lineupTeamSlug,
                 formation: formation.name,
-                onFormationChange:updateLineupFormationLabel
+                onFormationChange:updateLineupFormationLabel,
+                onEditName:beginEditLineupSlot
             });
         }
 

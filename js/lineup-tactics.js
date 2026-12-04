@@ -29,7 +29,7 @@ globalThis.TK7Tactics ||= (() => {
         ]));
         if (!drafts.has(key)) drafts.set(key, { positions: structuredClone(defaults), routes: {} });
         const draft = drafts.get(key);
-        const {onFormationChange,...snapshotMetadata}=metadata;
+        const {onFormationChange,onEditName,...snapshotMetadata}=metadata;
         let formationName=metadata.formation;
         const runner = document.getElementById('lineup-runner');
         const play = document.getElementById('lineup-play');
@@ -153,7 +153,7 @@ globalThis.TK7Tactics ||= (() => {
         function editName(slot) {
             stop();
             allowNameClick = true;
-            try { slot.click(); } finally { allowNameClick = false; }
+            try { if(onEditName)onEditName(slot.dataset.slotId);else slot.click(); } finally { allowNameClick = false; }
         }
         listen(pitch, 'pointerdown', event => {
             if (event.button !== 0 || !event.isPrimary || drag || event.target.matches('input')) return;
@@ -165,7 +165,7 @@ globalThis.TK7Tactics ||= (() => {
             drag = { id, pointer: event.pointerId, original: { ...draft.positions[id] },
                 route: structuredClone(draft.routes[id] || []), kind: 'pending',
                 startX: event.clientX, startY: event.clientY,
-                bounds: pitch.getBoundingClientRect() };
+                touch:event.pointerType==='touch',bounds: pitch.getBoundingClientRect() };
             pitch.setPointerCapture(event.pointerId);
             pressTimer = setTimeout(() => {
                 if (!drag || drag.pointer !== event.pointerId) return;
@@ -179,7 +179,7 @@ globalThis.TK7Tactics ||= (() => {
         });
         listen(pitch, 'pointermove', event => {
             if (!drag || drag.pointer !== event.pointerId) return;
-            const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 7;
+            const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > (drag.touch?14:7);
             if (drag.kind === 'pending' && moved) {
                 cancelPress();
                 drag.kind = 'route';
@@ -222,7 +222,7 @@ globalThis.TK7Tactics ||= (() => {
             if (event.type === 'pointerup' && finished.kind === 'pending') {
                 selected = finished.id;
                 runner.value = selected;
-                if (lastTap?.id === selected && Date.now() - lastTap.time < 350) {
+                if (lastTap?.id === selected && Date.now() - lastTap.time < (finished.touch?650:350)) {
                     lastTap = null;
                     editName(slots.find(slot => slot.dataset.slotId === selected));
                     return;
