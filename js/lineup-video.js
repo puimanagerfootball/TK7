@@ -56,7 +56,7 @@ globalThis.TK7LineupVideo ||= (() => {
             context.stroke();
             context.font = '700 17px Kanit, sans-serif';
             context.fillStyle = player.textColor;
-            context.fillText(player.label, x, y + 6, 42);
+
             context.font = '18px Kanit, sans-serif';
             const name = player.name === 'ว่าง' ? '' : player.name;
             if (name) {

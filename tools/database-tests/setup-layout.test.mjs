@@ -1,0 +1,4 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {headerPage} from './header-style-harness.mjs';
+for(const width of [320,360,390,600,768,1024,1280])test('setup minute stepper keeps fixed symmetric buttons at '+width+'px',()=>{const p=headerPage(width);try{const minus=p.style('.setup-field-minutes .num-stepper-btn'),input=p.style('#time-per-match'),time=p.style('#start-time'),grid=p.style('.setup-field-minutes .custom-number-input');assert.equal(minus.display,'grid');assert.equal(minus.alignItems,'center');assert.equal(minus.justifyItems,'center');assert.equal(minus.height,'44px');assert.equal(input.height,time.height);assert.equal(input.height,'44px');assert.equal(grid.display,'grid');assert.match(grid.gridTemplateColumns,width<=380?/40px minmax\(0(?:px)?,\s*1fr\) 40px/:/44px minmax\(0(?:px)?,\s*1fr\) 44px/);}finally{p.close();}});

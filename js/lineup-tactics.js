@@ -68,6 +68,7 @@ globalThis.TK7Tactics ||= (() => {
             const option = document.createElement('option');
             option.value = slot.dataset.slotId;
             option.textContent = slot.textContent.trim().replace(/\s+/g, ' ');
+            if(!option.textContent||option.textContent==='ว่าง')option.textContent='ผู้เล่น '+slot.dataset.playerNumber;
             slot.tabIndex = 0;
             slot.setAttribute('role', 'button');
             slot.setAttribute('aria-label', option.textContent);
@@ -353,7 +354,7 @@ globalThis.TK7Tactics ||= (() => {
                     players: slots.map(slot => {
                         const id = slot.dataset.slotId;
                         const face = slot.querySelector('.slot-dot-face');
-                        return { id, label: face?.textContent || id,
+                        return { id, label: '',
                             name: slot.querySelector('.slot-name-input')?.value || slot.querySelector('.slot-name')?.textContent || '',
                             color: getComputedStyle(face || slot).backgroundColor,
                             textColor: getComputedStyle(face || slot).color,

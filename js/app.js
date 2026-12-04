@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.0) */
+/* TK7 app logic (Ver 7.3.1) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -1332,7 +1332,7 @@
                 <div class="pitch-goal pitch-goal-top"></div>
                 <div class="pitch-goal pitch-goal-bottom"></div>
             `;
-            formation.slots.forEach(slot => {
+            formation.slots.forEach((slot,index) => {
                 const name = (lineupNames[slot.id] || '').trim();
                 const isEditing = editing && lineupActiveSlotId === slot.id;
                 const el = document.createElement('div');
@@ -1340,7 +1340,8 @@
                 el.style.left = slot.x + '%';
                 el.style.top = slot.y + '%';
                 el.dataset.slotId = slot.id;
-                el.innerHTML = `<div class="slot-dot"><span class="slot-dot-lip"></span><span class="slot-dot-face">${escapeHtml(slot.label)}</span></div>`;
+                el.dataset.playerNumber=String(index+1);
+                el.innerHTML = `<div class="slot-dot"><span class="slot-dot-lip"></span><span class="slot-dot-face" aria-hidden="true"></span></div>`;
                 if (isEditing) {
                     const input = document.createElement('input');
                     input.type = 'text';

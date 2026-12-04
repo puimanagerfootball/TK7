@@ -1,4 +1,4 @@
-import './venue.js?v=7.3.0';
+import './venue.js?v=7.3.1';
 export function shareAvailability(liff) {
  const context=liff.getContext?.()||{};
  const feature=context.availability?.shareTargetPicker;

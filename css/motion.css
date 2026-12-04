@@ -289,3 +289,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media(max-width:600px){#page-lineup > .lineup-team-card{padding:8px 10px}#page-lineup > .lineup-stage-card{padding:8px}#page-lineup .lineup-team-dot{max-width:30px}#page-lineup .lineup-stage-card :is(.slot-dot,.slot-dot-face,.slot-dot-lip){width:40px;height:40px}#page-lineup .lineup-stage-card .slot-name{font-size:11px}}
 
 #page-lineup .lineup-large-team :is(.slot-dot,.slot-dot-face,.slot-dot-lip){width:32px;height:32px}#page-lineup .lineup-large-team .pitch-slot{width:54px}#page-lineup .lineup-large-team .slot-name{max-width:54px;font-size:10px}
+
+/* Fixed stepper tracks prevent native number inputs from squeezing the buttons. */
+#app .setup-settings-card{align-items:start}
+#app .setup-settings-card .setup-field-minutes .custom-number-input{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px;align-items:center}
+#app .setup-settings-card .num-stepper-btn{display:grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border-radius:10px;font:600 23px/1 system-ui,sans-serif;box-sizing:border-box}
+#app .setup-settings-card :is(#time-per-match,#start-time){width:100%;height:44px;min-height:44px;box-sizing:border-box;padding:8px;border-radius:10px;margin:0}
+#app .setup-settings-card #time-per-match{appearance:textfield;-moz-appearance:textfield;text-align:center}
+#app .setup-settings-card #time-per-match::-webkit-inner-spin-button,#app .setup-settings-card #time-per-match::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+@media(max-width:380px){#app .setup-settings-card .setup-field-minutes .custom-number-input{grid-template-columns:40px minmax(0,1fr) 40px;gap:4px}#app .setup-settings-card .num-stepper-btn{width:40px;min-width:40px}}

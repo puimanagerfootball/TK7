@@ -117,7 +117,7 @@
                 <div class="pitch-goal pitch-goal-top"></div>
                 <div class="pitch-goal pitch-goal-bottom"></div>
             `;
-            formation.slots.forEach(slot => {
+            formation.slots.forEach((slot,index) => {
                 const name = (lineupNames[slot.id] || '').trim();
                 const isEditing = editing && lineupActiveSlotId === slot.id;
                 const el = document.createElement('div');
@@ -125,7 +125,8 @@
                 el.style.left = slot.x + '%';
                 el.style.top = slot.y + '%';
                 el.dataset.slotId = slot.id;
-                el.innerHTML = `<div class="slot-dot"><span class="slot-dot-lip"></span><span class="slot-dot-face">${escapeHtml(slot.label)}</span></div>`;
+                el.dataset.playerNumber=String(index+1);
+                el.innerHTML = `<div class="slot-dot"><span class="slot-dot-lip"></span><span class="slot-dot-face" aria-hidden="true"></span></div>`;
                 if (isEditing) {
                     const input = document.createElement('input');
                     input.type = 'text';
