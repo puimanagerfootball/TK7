@@ -1,5 +1,5 @@
 /* Smooth paths shared by the editor preview and recorded video. */
-globalThis.TK7Path = (() => {
+globalThis.TK7Path ||= (() => {
     function prepare(start, route) {
         const points = [start, ...route].filter((point, index, all) =>
             !index || Math.hypot(point.x - all[index - 1].x, point.y - all[index - 1].y) > .01);

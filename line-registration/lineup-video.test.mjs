@@ -15,7 +15,7 @@ function shareHarness(mobile){
         TK7LineupMedia:{remember(){},forget(){}},TK7DirectShare:{share:()=>{calls.line++;return Promise.resolve({status:'success'});}},
         record:async()=>new Blob(['video'],{type:'video/mp4'}),draw(){}};
     vm.createContext(context);
-    vm.runInContext(source.slice(source.indexOf('    let current = null;'),source.indexOf("    document.getElementById('lineup-video')")),context);
+    vm.runInContext(source.slice(source.indexOf('    let current = null;'),source.indexOf('    function openCurrent(')),context);
     return {context,nodes,calls};
 }
 test('mobile video has one send button, opens native file sharing and never uploads first',async()=>{

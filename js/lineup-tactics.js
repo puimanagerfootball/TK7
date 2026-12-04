@@ -1,5 +1,5 @@
 // Local tactical drafts are kept independently for each team and formation.
-globalThis.TK7Tactics = (() => {
+globalThis.TK7Tactics ||= (() => {
     const drafts = new Map();
     let active = null;
     const point = (x, y) => ({

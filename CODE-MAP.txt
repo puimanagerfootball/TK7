@@ -40,6 +40,7 @@ src/registration-admin/          ต้นฉบับส่วนจัดก�
 js/score-writer.js               คิวบันทึกคะแนนและตรวจรุ่นข้อมูลก่อนเขียน/ลบ
 js/score-recovery.js             สำรองคะแนนใน localStorage สูงสุด 7 วัน ไม่เก็บชื่อผู้เล่น/โทเคน
 js/match-stats.js                ตรวจตัวเลขและคำนวณสถิติ
+js/lineup-loader.js              โหลดชุดจัดแผนเมื่อเข้าหน้า และชุดวิดีโอเมื่อเปิดใช้ (รองรับลองใหม่)
 js/lineup-tactics.js             ลากตำแหน่ง วาดทางวิ่ง และเล่นแผน
 js/lineup-path.js                เส้นทางและการเคลื่อนไหว
 js/lineup-video.js               สร้างและแชร์ MP4
@@ -57,7 +58,8 @@ account.html / js/account.js    สนามของฉัน คำขอใ�
 help.html / js/help-page.js      วิธีใช้แบบเต็มหน้าและแชร์รูปคู่มือ
 line-registration/site-theme.css ธีมสนามบอลสำหรับ LINE LIFF ให้ตรงกับเว็บหลัก
 css/account.css                 หน้าจัดการบัญชี/สนามที่รองรับมือถือ
-css/venues.css                  รูปแบบตัวเลือกและหน้าตั้งค่าสนาม
+css/header.css                  แถบบน โลโก้สนาม โปรไฟล์ และเมนูบัญชีทุกขนาดหน้าจอ
+css/venues.css                  ตัวควบคุมรูปแบบตารางในหน้าตั้งค่าสนาม
 tools/database-tests/           ทดสอบ PostgreSQL migration/สิทธิ์ และหน้าเว็บจริงผ่าน DOM จำลอง
 supabase/migrations/            ประวัติการเปลี่ยนฐานข้อมูล
 line-registration/*.test.mjs    ชุดทดสอบจำลอง

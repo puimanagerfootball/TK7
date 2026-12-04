@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.2.19) */
+/* TK7 app logic (Ver 7.2.20) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -325,6 +325,8 @@
             document.getElementById('export-scores-btn').addEventListener('click', (e) => handleExport('scores-container', `TK7-Scores-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('export-leaderboard-btn').addEventListener('click', (e) => handleExport('leaderboard-container', `TK7-Leaderboard-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('share-lineup-btn').addEventListener('click', shareCurrentLineup);
+            document.getElementById('lineup-video').addEventListener('click',openLineupVideo);
+            document.getElementById('lineup-tools-retry').addEventListener('click',ensureLineupTools);
             globalThis.TK7SpeedDial?.mount(document.getElementById('lineup-share-menu'),'แชร์');
             const lineupShareTrigger=document.querySelector('#lineup-share-menu > .speed-dial-trigger');
             if(lineupShareTrigger){
@@ -1285,6 +1287,7 @@
             };
 
             renderLineupPitchAndNames();
+            ensureLineupTools();
         }
 
         function beginEditLineupSlot(slotId) {
@@ -1466,6 +1469,30 @@
                 btn.innerHTML = originalText;
                 btn.disabled = false;
             }
+        }
+
+
+        let lineupToolsFlight=null,lineupVideoFlight=null,lineupResumeFlight=null;
+        function lineupToolsBusy(busy){const pitch=document.getElementById('lineup-pitch');pitch.inert=busy;pitch.classList.toggle('lineup-loading',busy);pitch.setAttribute('aria-busy',String(busy));for(const id of ['lineup-play','lineup-reset-points','lineup-duration-trigger','lineup-video'])document.getElementById(id).disabled=busy;}
+        function ensureLineupTools(){
+            const retry=document.getElementById('lineup-tools-retry'),hint=document.getElementById('lineup-tactic-hint');
+            if(window.TK7Tactics){if(document.getElementById('lineup-pitch').inert&&activePage==='page-lineup'){lineupToolsBusy(false);renderLineupPitchAndNames();}retry.hidden=true;return Promise.resolve(true);}
+            if(lineupToolsFlight)return lineupToolsFlight;
+            lineupToolsBusy(true);retry.hidden=true;hint.textContent='กำลังโหลดเครื่องมือ…';
+            lineupToolsFlight=window.TK7LineupTools.tactics().then(()=>{if(activePage==='page-lineup'){lineupToolsBusy(false);renderLineupPitchAndNames();}return true;}).catch(()=>{if(activePage==='page-lineup'){hint.textContent='โหลดเครื่องมือไม่สำเร็จ กรุณาลองอีกครั้ง';retry.hidden=false;}return false;}).finally(()=>{lineupToolsFlight=null;});
+            return lineupToolsFlight;
+        }
+        function openLineupVideo(){
+            if(lineupVideoFlight)return lineupVideoFlight;
+            const button=document.getElementById('lineup-video'),epoch=venueEpoch,key=lineupTeamSlug+':'+lineupFormationId,user=currentUser?.id;
+            const current=()=>activePage==='page-lineup'&&venueEpoch===epoch&&key===lineupTeamSlug+':'+lineupFormationId&&currentUser?.id===user;
+            button.disabled=true;
+            lineupVideoFlight=(async()=>{if(!await ensureLineupTools()||!current())return;window.TK7Tactics?.stop();lineupToolsBusy(true);document.getElementById('lineup-tactic-hint').textContent='กำลังโหลดวิดีโอ…';await window.TK7LineupTools.video();if(current())return window.TK7LineupVideo.openCurrent();})().catch(()=>{if(current())showToast('โหลดวิดีโอไม่สำเร็จ กรุณากดแชร์วิดีโออีกครั้ง');}).finally(()=>{if(current()){lineupToolsBusy(false);renderLineupPitchAndNames();}lineupVideoFlight=null;});return lineupVideoFlight;
+        }
+        function resumePendingLineupVideo(){
+            if(lineupResumeFlight||!window.TK7LineupTools.hasPending())return;
+            const scope=window.TK7GetShareScope(),current=()=>{const now=window.TK7GetShareScope();return now.user===scope.user&&now.venue===scope.venue;};
+            lineupResumeFlight=(async()=>{await window.TK7LineupTools.media();if(!current()||!window.TK7LineupMedia.pending())return;await window.TK7LineupTools.video();if(current())return window.TK7LineupVideo.resumePending();})().catch(()=>{if(current())showToast('โหลดวิดีโอที่ค้างไว้ไม่สำเร็จ กรุณาเปิดแชร์วิดีโออีกครั้ง');}).finally(()=>{lineupResumeFlight=null;});
         }
 
 // Source: src/app/11-setup.js
@@ -2751,5 +2778,6 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
                 input.dispatchEvent(new CustomEvent('change',{bubbles:true,detail:{registrationDefault:true}}));
             }
         });
+        document.addEventListener('tk7:venue-changed',resumePendingLineupVideo);
         initializeApp().catch(error=>showToast('เริ่มระบบไม่สำเร็จ: '+error.message));
     });

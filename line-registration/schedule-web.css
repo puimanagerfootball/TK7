@@ -58,18 +58,6 @@
         grid-column: 1 / -1 !important;
     }
 }
-
-.version-tag {
-    float: left; /* ให้ลอยไปทางซ้ายของแถบ */
-    font-size: 10px;
-    color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.05);
-    padding: 2px 8px;
-    border-radius: 6px;
-    border: 1px solid var(--border-color);
-    margin-top: 5px;
-    font-family: monospace;
-}
         :root {
             /* Daylight pitch + pastel accents */
             --bg-color: #4a9c42;
@@ -617,74 +605,8 @@
         .score-action-btn[data-action="reset"]:hover:not(:disabled) svg { transform: rotate(-90deg); }
         .vs { margin: 0; font-size: 20px; color: var(--text-muted); font-weight: 700; }
         .score-line-export { display: none; }
-        #auth-section {
-            display: flex; align-items: center; justify-content: flex-end;
-            padding: 8px 15px; gap: 10px; flex-wrap: nowrap;
-            background: rgba(197, 217, 191, 0.96);
-            border-bottom: 1px solid rgba(27,94,32,0.16);
-            box-shadow: 0 4px 14px rgba(20, 50, 24, 0.1);
-        }
-        .auth-meta {
-            display: flex; align-items: center; gap: 8px; min-width: 0;
-        }
-        .auth-user-controls {
-            display: flex; align-items: center; gap: 8px; flex-shrink: 0;
-            justify-content: flex-end; flex-wrap: nowrap;
-        }
-        .version-tag {
-            float: none; margin-top: 0; flex-shrink: 0; font-size: 10px; color: var(--text-muted);
-            background: #b3c9ad; padding: 2px 8px; border-radius: 6px;
-            border: 1px solid rgba(27,94,32,0.16); font-family: monospace;
-        }
-        #auth-section button {
-            padding: 8px 14px; font-size: 14px; width: auto; max-width: none; vertical-align: middle;
-            border-radius: 10px; white-space: nowrap; flex-shrink: 0; line-height: 1.2;
-            font-family: 'Kanit', sans-serif; font-weight: 600; cursor: pointer;
-            min-height: 36px;
-        }
-        .tk7-auth-label { display: inline-flex; align-items: center; gap: 5px; line-height: 1.2; vertical-align: middle; }
-        .tk7-auth-label .tk7-icon-emoji { width: 1.2em; height: 1.2em; font-size: 1em; }
-        #auth-section .tk7-privacy-button { min-height: 36px; font-size: 14px; }
-        #auth-section .btn-secondary {
-            --btn-lip: #1565c0;
-            background: #64b5f6;
-            color: #0d3d6b; border: none;
-            text-shadow: none;
-            box-shadow:
-                0 3px 0 var(--btn-lip),
-                0 5px 10px rgba(20,50,24,0.14);
-        }
-        #auth-section .btn-help {
-            --btn-lip: #c49000;
-            background: #fdd835;
-            color: #3e2723; border: none;
-            text-shadow: none;
-            box-shadow:
-                0 3px 0 var(--btn-lip),
-                0 5px 10px rgba(20,50,24,0.14);
-        }
-        #auth-section .btn-danger {
-            --btn-lip: #b71c1c;
-            background: #ef5350;
-            color: #fff; border: none;
-            text-shadow: none;
-            box-shadow:
-                0 3px 0 var(--btn-lip),
-                0 5px 10px rgba(20,50,24,0.14);
-        }
-        #auth-section button:hover { transform: translateY(-1px); filter: brightness(1.05); }
-        #auth-section button:active {
-            transform: translateY(2px);
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.18), 0 1px 0 var(--btn-lip, #333);
-        }
-        #user-info {
-            margin-right: 0; color: var(--text-muted); font-size: 13px; white-space: nowrap;
-            overflow: hidden; text-overflow: ellipsis; max-width: 220px; flex-shrink: 1; min-width: 0;
-        }
         .label-short { display: none; }
         .setup-settings-card .label-short { display: none; }
-        #auth-section .version-tag { flex-shrink: 0; }
-        #auth-section button { flex-shrink: 0; }
         /* --- Mobile compact (PC คงขนาดเดิม) --- */
         @media (max-width: 767px) {
             main { padding: 12px 10px 78px 10px; }
@@ -763,24 +685,6 @@
             input:checked + .slider:before { transform: translateX(18px); }
             .nav-btn { padding: 7px 3px; font-size: 10px; gap: 2px; }
             .nav-btn .icon { font-size: 20px; }
-            #auth-section {
-                padding: 6px 8px; gap: 6px; flex-direction: column; align-items: stretch;
-            }
-            .auth-meta {
-                width: 100%; gap: 6px; justify-content: flex-end; min-width: 0;
-            }
-            .auth-user-controls {
-                width: 100%; gap: 5px; justify-content: flex-end; flex-wrap: nowrap;
-            }
-            #auth-section button {
-                padding: 5px 7px; font-size: 11px; border-radius: 7px; border-bottom-width: 2px;
-                box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-                min-height: 29px;
-            }
-            #auth-section .tk7-privacy-button { min-height: 29px; padding: 4px 7px; font-size: 11px; gap: 5px; }
-            #auth-section #logout-btn .label-full { display: none; }
-            #auth-section #logout-btn .label-short { display: inline; }
-            #user-info { font-size: 11px; max-width: 55vw; flex: 0 1 auto; }
             .formation-chip { padding: 6px 9px; font-size: 12px; }
             .formation-chips { gap: 6px; margin-bottom: 10px; justify-content: center; }
             .lineup-team-chips { gap: 3px; }
@@ -1413,7 +1317,7 @@ main { min-height: 0; padding-bottom: calc(100px + env(safe-area-inset-bottom));
 .nav-btn { min-width: 0; min-height: 60px; }
 button, a, input, select, textarea, summary { touch-action: manipulation; }
 :where(button, a, input, select, textarea, summary):focus-visible { outline: 3px solid #185aa6; outline-offset: 3px; }
-.page-header, .date-selector-container, .auth-user-controls { flex-wrap: wrap; }
+.page-header, .date-selector-container{ flex-wrap: wrap; }
 .date-selector-container select { min-width: 0; flex-basis: 160px; }
 .leaderboard-container { overscroll-behavior-x: contain; }
 .leaderboard-table .team-name { position: sticky; left: 0; background: var(--surface-color); z-index: 1; }
@@ -1421,10 +1325,7 @@ button, a, input, select, textarea, summary { touch-action: manipulation; }
 .tk7l-sheet { max-height: 90dvh; overscroll-behavior-y: contain; }
 @media (max-width: 767px) {
  main { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
- input, select, textarea, .setup-settings-card input, .setup-settings-card select { font-size: 16px; }
- .auth-user-controls { flex-wrap: wrap; }
- #auth-section button, .export-btn, .date-selector-container select { min-height: 44px; }
- #auth-section button { padding-inline: 10px; }
+ input, select, textarea, .setup-settings-card input, .setup-settings-card select { font-size: 16px; } .export-btn, .date-selector-container select { min-height: 44px; }
  .nav-btn { font-size: 11px; }
 }
 @media (pointer: coarse) {
@@ -1451,17 +1352,6 @@ button, a, input, select, textarea, summary { touch-action: manipulation; }
  #page-scores .score-action-btn svg { width: 18px; height: 18px; }
 }
 
-/* Equal mobile header controls, including the privacy link. */
-@media (max-width: 767px) {
- #auth-section .auth-user-controls { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; gap: 8px; width: 100%; padding-bottom: 4px; }
- #auth-section .auth-user-controls > :is(button, .tk7-privacy-button) { box-sizing: border-box; width: 100%; height: 44px; min-height: 44px; min-width: 0; margin: 0; padding: 4px; border: 0; border-radius: 10px; font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; vertical-align: middle; }
- #auth-section .tk7-privacy-button { gap: 4px; box-shadow: inset 0 1px 0 #ffffff30, 0 3px 0 #153e2a; }
- #auth-section .tk7-auth-label { justify-content: center; gap: 4px; }
- #auth-section .tk7-auth-label .tk7-icon-emoji, #auth-section .tk7-privacy-icon { width: 14px; height: 14px; font-size: 14px; }
- #auth-section .auth-user-controls > button { box-shadow: inset 0 1px 0 #ffffff30, 0 3px 0 var(--btn-lip, #28583a); }
- #auth-section .auth-user-controls > :is(button, .tk7-privacy-button):active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 2px #102a1b25, 0 1px 0 var(--btn-lip, #153e2a); }
-}
-
 /* V6.1 responsive page layout. */
 #app .page, #setup-content-wrapper > *, .setup-right-col > *, #app .card { min-width: 0; }
 #app .page-header { align-items: center; flex-wrap: wrap; }
@@ -1474,11 +1364,6 @@ button, a, input, select, textarea, summary { touch-action: manipulation; }
 #app .nav-btn { width: 100%; }
 .tk7l-modal .tk7l-sheet { width: min(700px, 100%); }
 .tk7l-modal .tk7l-sheet input:not([type=checkbox]), .tk7l-modal .tk7l-sheet select, .tk7l-modal .tk7l-sheet textarea { max-width: 100%; }
-@media (min-width: 768px) and (max-width: 1100px) {
- #auth-section { flex-wrap: wrap; }
- #auth-section .auth-meta { flex: 1 1 100%; justify-content: flex-end; }
- #auth-section .auth-user-controls { margin-left: auto; }
-}
 @media (min-width: 768px) and (max-width: 1023px) {
  #schedule-container, #scores-container { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; gap: 16px; }
  #app .setup-settings-card .form-group { min-width: 0; }
@@ -1496,9 +1381,6 @@ button, a, input, select, textarea, summary { touch-action: manipulation; }
  #app .template-info-badge { font-size: 10px; padding-inline: 5px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
- #auth-section { padding-block: 4px; }
- #auth-section .auth-meta { font-size: 10px; }
- #auth-section .auth-user-controls { width: 100%; }
  #app main { padding-top: 10px; }
  #app .nav-btn { min-height: 48px; padding-block: 3px; }
  .tk7l-modal .tk7l-sheet, .modal .modal-content { max-height: calc(100dvh - 16px); }
@@ -1581,3 +1463,5 @@ button, a, input, select, textarea, summary { touch-action: manipulation; }
 .score-recovery-actions button { display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;white-space:nowrap; }
 @media(max-width:600px) { .score-recovery { align-items:stretch;flex-direction:column;gap:12px; }.score-recovery-actions { display:grid;grid-template-columns:1fr 1fr; } }
 .export-venue-map{font-size:14px;overflow-wrap:anywhere}
+
+#lineup-pitch.lineup-loading{pointer-events:none;opacity:.65}#lineup-tools-retry[hidden]{display:none!important}#lineup-tools-retry{display:block;margin:8px auto 0;min-height:40px;padding:8px 14px;border-radius:10px}

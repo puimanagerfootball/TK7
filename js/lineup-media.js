@@ -1,4 +1,4 @@
-globalThis.TK7LineupMedia = (() => {
+globalThis.TK7LineupMedia ||= (() => {
     const bucketName = 'tk7-tactics-media';
     const pendingKey = 'tk7.pending-video-share';
     const lifetime = 7 * 24 * 60 * 60;

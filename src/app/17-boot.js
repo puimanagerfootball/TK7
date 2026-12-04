@@ -11,4 +11,5 @@
                 input.dispatchEvent(new CustomEvent('change',{bubbles:true,detail:{registrationDefault:true}}));
             }
         });
+        document.addEventListener('tk7:venue-changed',resumePendingLineupVideo);
         initializeApp().catch(error=>showToast('เริ่มระบบไม่สำเร็จ: '+error.message));

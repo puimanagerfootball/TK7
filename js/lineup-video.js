@@ -1,5 +1,5 @@
 // Render tactical clips on a canvas so recording does not repeatedly capture the DOM.
-globalThis.TK7LineupVideo = (() => {
+globalThis.TK7LineupVideo ||= (() => {
     const paths = new WeakMap();
     function positionAt(player, progress) {
         if(globalThis.TK7Path){
@@ -257,17 +257,8 @@ globalThis.TK7LineupVideo = (() => {
             if (!controller.signal.aborted) status.textContent = error.message;
         }
     }
-    document.getElementById('lineup-video')?.addEventListener('click', () => {
-        globalThis.TK7Tactics?.stop();
-        open(globalThis.TK7Tactics?.snapshot());
-    });
+    function openCurrent(){globalThis.TK7Tactics?.stop();return open(globalThis.TK7Tactics?.snapshot());}
     let resumedUrl=null;
-    const resume = () => {
-        const pending = globalThis.TK7LineupMedia?.pending();
-        if (pending&&pending.originalContentUrl!==resumedUrl){resumedUrl=pending.originalContentUrl;open(null,pending);}
-    };
-    document.addEventListener('tk7:venue-changed',resume,{once:true});
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resume, { once: true });
-    else resume();
-    return { positionAt };
+    function resumePending(){const pending=globalThis.TK7LineupMedia?.pending();if(pending&&pending.originalContentUrl!==resumedUrl){resumedUrl=pending.originalContentUrl;return open(null,pending);}}
+    return {positionAt,openCurrent,resumePending};
 })();
