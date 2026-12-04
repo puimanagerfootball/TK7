@@ -22,6 +22,11 @@
             document.getElementById('export-schedule-btn').addEventListener('click', (e) => handleExport('schedule-container', `TK7-Schedule-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('export-scores-btn').addEventListener('click', (e) => handleExport('scores-container', `TK7-Scores-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('export-leaderboard-btn').addEventListener('click', (e) => handleExport('leaderboard-container', `TK7-Leaderboard-${currentDateKey}.png`, e.currentTarget));
+            document.getElementById('lineup-name-form').addEventListener('submit',saveLineupPlayerName);
+            document.getElementById('lineup-name-cancel').addEventListener('click',closeLineupNameEditor);
+            document.getElementById('lineup-name-dialog').addEventListener('close',finishLineupNameEdit);
+            document.getElementById('lineup-name-dialog').addEventListener('click',event=>{if(event.target===event.currentTarget)closeLineupNameEditor();});
+            document.addEventListener('tk7:venue-changed',closeLineupNameEditor);
             document.getElementById('share-lineup-btn').addEventListener('click', shareCurrentLineup);
             window.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
             window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));

@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.1) */
+/* TK7 app logic (Ver 7.3.2) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -324,6 +324,11 @@
             document.getElementById('export-schedule-btn').addEventListener('click', (e) => handleExport('schedule-container', `TK7-Schedule-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('export-scores-btn').addEventListener('click', (e) => handleExport('scores-container', `TK7-Scores-${currentDateKey}.png`, e.currentTarget));
             document.getElementById('export-leaderboard-btn').addEventListener('click', (e) => handleExport('leaderboard-container', `TK7-Leaderboard-${currentDateKey}.png`, e.currentTarget));
+            document.getElementById('lineup-name-form').addEventListener('submit',saveLineupPlayerName);
+            document.getElementById('lineup-name-cancel').addEventListener('click',closeLineupNameEditor);
+            document.getElementById('lineup-name-dialog').addEventListener('close',finishLineupNameEdit);
+            document.getElementById('lineup-name-dialog').addEventListener('click',event=>{if(event.target===event.currentTarget)closeLineupNameEditor();});
+            document.addEventListener('tk7:venue-changed',closeLineupNameEditor);
             document.getElementById('share-lineup-btn').addEventListener('click', shareCurrentLineup);
             window.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
             window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
@@ -1200,7 +1205,7 @@
         }
 
         function setActivePage(pageId) { 
-            if (pageId !== 'page-lineup') window.TK7Tactics?.stop();
+            if (pageId !== 'page-lineup'){window.TK7Tactics?.stop();closeLineupNameEditor();}
             if (!canManage() && pageId === 'page-setup') { alert(currentUser ? 'บัญชีของคุณยังไม่ได้รับอนุมัติจาก Superadmin' : 'คุณต้องเข้าสู่ระบบผู้ดูแลเพื่อเข้าถึงหน้านี้'); if (!currentUser) loginModal.style.display = 'block'; return; } 
             if (activePage === 'page-scores' && pageId !== 'page-scores') flushScoreSave();
             activePage = pageId; shouldRestoreScroll = false; 
@@ -1300,23 +1305,28 @@
             requestAnimationFrame(fitLineupPitch);
         }
 
-        function beginEditLineupSlot(slotId) {
-            const pitch = document.getElementById('lineup-pitch');
-            if (!pitch) return;
-            // ถ้ากำลังแก้ช่องอื่นอยู่ ให้บันทึกก่อน
-            const existing = pitch.querySelector('.slot-name-input');
-            if (existing) {
-                const sid = existing.dataset.slot;
-                lineupNames[sid] = sanitizeDisplayName(existing.value);
-                rememberLineupDraft();
+        let lineupNameEdit=null,lineupNameSettling=false,lineupNameSettleTimer;
+        function beginEditLineupSlot(slotId){
+            const dialog=document.getElementById('lineup-name-dialog');
+            if(dialog.open||!getCurrentFormation().slots.some(slot=>slot.id===slotId))return;
+            window.TK7Tactics?.stop();
+            lineupNameEdit={slotId,epoch:venueEpoch,key:lineupDraftKey(),formation:lineupFormationId,user:currentUser?.id};
+            const input=document.getElementById('lineup-name-input');input.value=lineupNames[slotId]||'';
+            document.documentElement.classList.add('lineup-name-open');dialog.showModal();input.focus({preventScroll:true});input.select();
+        }
+        function closeLineupNameEditor(){const dialog=document.getElementById('lineup-name-dialog');if(dialog.open)dialog.close();}
+        function finishLineupNameEdit(){
+            const edit=lineupNameEdit;lineupNameEdit=null;document.documentElement.classList.remove('lineup-name-open');
+            lineupNameSettling=true;clearTimeout(lineupNameSettleTimer);
+            lineupNameSettleTimer=setTimeout(()=>{lineupNameSettling=false;fitLineupPitch();},350);
+            if(edit&&activePage==='page-lineup'&&edit.key===lineupDraftKey())document.querySelector('#lineup-pitch [data-slot-id="'+edit.slotId+'"]')?.focus({preventScroll:true});
+        }
+        function saveLineupPlayerName(event){
+            event.preventDefault();const edit=lineupNameEdit;
+            if(edit&&activePage==='page-lineup'&&edit.epoch===venueEpoch&&edit.key===lineupDraftKey()&&edit.formation===lineupFormationId&&edit.user===currentUser?.id){
+                lineupNames[edit.slotId]=sanitizeDisplayName(document.getElementById('lineup-name-input').value);rememberLineupDraft();renderLineupPitchAndNames();
             }
-            lineupActiveSlotId = slotId;
-            renderLineupPitchAndNames(true);
-            const input = pitch.querySelector(`.slot-name-input[data-slot="${slotId}"]`);
-            if (input) {
-                input.focus();
-                input.select();
-            }
+            closeLineupNameEditor();
         }
 
         function renderLineupPitchAndNames(editing = false) {
@@ -1334,7 +1344,6 @@
             `;
             formation.slots.forEach((slot,index) => {
                 const name = (lineupNames[slot.id] || '').trim();
-                const isEditing = editing && lineupActiveSlotId === slot.id;
                 const el = document.createElement('div');
                 el.className = `pitch-slot${name ? ' filled' : ''}${lineupActiveSlotId === slot.id ? ' active' : ''}`;
                 el.style.left = slot.x + '%';
@@ -1342,38 +1351,12 @@
                 el.dataset.slotId = slot.id;
                 el.dataset.playerNumber=String(index+1);
                 el.innerHTML = `<div class="slot-dot"><span class="slot-dot-lip"></span><span class="slot-dot-face" aria-hidden="true"></span></div>`;
-                if (isEditing) {
-                    const input = document.createElement('input');
-                    input.type = 'text';
-                    input.className = 'slot-name-input';
-                    input.dataset.slot = slot.id;
-                    input.value = lineupNames[slot.id] || '';
-                    input.maxLength = 24;
-                    input.placeholder = 'ชื่อ';
-                    input.onclick = (e) => e.stopPropagation();
-                    const commit = () => {
-                        lineupNames[slot.id] = sanitizeDisplayName(input.value);
-                        rememberLineupDraft();
-                        lineupActiveSlotId = null;
-                        renderLineupPitchAndNames(false);
-                    };
-                    input.onblur = commit;
-                    input.onkeydown = (e) => {
-                        if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-                        if (e.key === 'Escape') {
-                            e.preventDefault();
-                            lineupActiveSlotId = null;
-                            renderLineupPitchAndNames(false);
-                        }
-                    };
-                    el.appendChild(input);
-                } else {
+
                     const nameDiv = document.createElement('div');
                     nameDiv.className = 'slot-name';
                     nameDiv.textContent = name || 'ว่าง';
                     el.appendChild(nameDiv);
                     el.onclick = () => beginEditLineupSlot(slot.id);
-                }
                 pitch.appendChild(el);
             });
             pitch.classList.toggle('lineup-large-team',lineupTeamSize()>=9);
@@ -1396,7 +1379,7 @@
         }
         // Preserve a usable minimum on very short screens; those can still scroll.
         function fitLineupPitch(){
-            if(activePage!=='page-lineup')return;
+            if(activePage!=='page-lineup'||document.getElementById('lineup-name-dialog').open||lineupNameSettling)return;
             const pitch=document.getElementById('lineup-pitch'),wrap=pitch.parentElement;
             const container=contentContainer.getBoundingClientRect(),bounds=pitch.getBoundingClientRect();
             if(!container.height||!bounds.width)return;
@@ -1405,6 +1388,7 @@
             const offset=bounds.top-container.top+contentContainer.scrollTop;
             const width=Math.max(216,Math.min(420,(bottom-container.top-offset-16)*2/3));
             wrap.style.setProperty('--lineup-pitch-width',width+'px');
+            document.querySelector('.lineup-workspace').style.setProperty('--lineup-pitch-width',width+'px');
         }
 
         async function shareCurrentLineup() {

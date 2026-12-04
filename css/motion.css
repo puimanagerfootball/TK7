@@ -298,3 +298,34 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #app .setup-settings-card #time-per-match{appearance:textfield;-moz-appearance:textfield;text-align:center}
 #app .setup-settings-card #time-per-match::-webkit-inner-spin-button,#app .setup-settings-card #time-per-match::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 @media(max-width:380px){#app .setup-settings-card .setup-field-minutes .custom-number-input{grid-template-columns:40px minmax(0,1fr) 40px;gap:4px}#app .setup-settings-card .num-stepper-btn{width:40px;min-width:40px}}
+
+/* A compact control rail leaves the viewport height available for the pitch. */
+#page-lineup .lineup-workspace{width:100%;max-width:704px;margin-inline:auto}
+#page-lineup .lineup-sidebar{min-width:0}
+#page-lineup .lineup-workspace .lineup-team-card{padding:10px 14px;margin:0 0 8px}
+#page-lineup .lineup-controls-card{padding:10px 12px 0;margin:0 0 8px}
+#page-lineup .lineup-workspace .lineup-stage-card{width:min(100%,calc(var(--lineup-pitch-width,420px) + 24px));padding:12px;margin:0 auto}
+#page-lineup #lineup-pitch{container-type:inline-size}
+#page-lineup .lineup-stage-card :is(.slot-dot,.slot-dot-face,.slot-dot-lip){width:clamp(30px,11cqw,46px);height:clamp(30px,11cqw,46px)}
+#page-lineup .lineup-stage-card .pitch-slot{width:clamp(48px,18cqw,72px)}
+#page-lineup .lineup-stage-card .slot-name{max-width:100%;font-size:clamp(10px,3.2cqw,12px)}
+#page-lineup .lineup-stage-card .lineup-large-team :is(.slot-dot,.slot-dot-face,.slot-dot-lip){width:clamp(26px,9cqw,36px);height:clamp(26px,9cqw,36px)}
+@media(min-width:768px){
+ #page-lineup .lineup-workspace{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start;width:min(100%,calc(var(--lineup-pitch-width,420px) + 280px))}
+ #page-lineup .lineup-team-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:10px 8px;max-width:100%;padding:4px 0}
+ #page-lineup .lineup-team-dot{width:100%;max-width:36px}
+ #page-lineup #lineup-tools.lineup-toolbar{grid-template-columns:44px 44px minmax(64px,1fr);max-width:100%;gap:8px}
+ #page-lineup #formation-chips{grid-column:1/-1}
+ #page-lineup .lineup-workspace .lineup-stage-card{margin:0}
+}
+
+#lineup-name-dialog{width:min(360px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:22px;border:1px solid #cadbcb;border-radius:20px;background:#f7faf4;color:#204c34;box-shadow:0 20px 70px #08291e55}
+#lineup-name-dialog::backdrop{background:#081d175f}
+#lineup-name-form{display:grid;gap:12px}
+#lineup-name-title{margin:0 0 4px;font-size:22px;color:#204c34;justify-content:flex-start}
+#lineup-name-form label{font-size:14px;margin:0}
+#lineup-name-input{width:100%;height:48px;box-sizing:border-box;margin:0;padding:10px 12px;font-size:16px;border:1px solid #adc8b5;border-radius:12px;background:#fff;color:#203d2a}
+.lineup-name-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.lineup-name-actions button{min-height:44px;padding:8px 12px;border:1px solid #c4d5c7;border-radius:12px;font:600 15px Kanit,system-ui;cursor:pointer;background:#e8efe5;color:#375b42}
+.lineup-name-actions button[type=submit]{background:#197343;color:#fff;border-color:#126037}
+.lineup-name-open #content{overflow:hidden}

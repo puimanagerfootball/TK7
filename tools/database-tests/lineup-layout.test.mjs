@@ -1,0 +1,4 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {headerPage} from './header-style-harness.mjs';
+for(const width of [320,390,600,768,1024,1280,1440])test('lineup workspace separates controls from pitch at '+width+'px',()=>{const p=headerPage(width);try{const d=p.dom.window.document,style=p.style('.lineup-workspace');assert.equal(style.display,width>=768?'grid':'block');if(width>=768){assert.equal(style.gridTemplateColumns,'240px minmax(0px, 1fr)');assert.equal(p.style('#formation-chips').gridColumn,'1 / -1');}assert.ok(d.querySelector('.lineup-sidebar #lineup-tools'));assert.equal(d.querySelector('.lineup-stage-card #lineup-tools'),null);assert.ok(d.querySelector('.lineup-stage-card #lineup-pitch'));assert.equal(d.querySelectorAll('#content > .page').length,5);assert.equal(p.style('#lineup-pitch').containerType,'inline-size');}finally{p.close();}});

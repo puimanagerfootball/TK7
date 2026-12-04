@@ -423,7 +423,7 @@
         }
 
         function setActivePage(pageId) { 
-            if (pageId !== 'page-lineup') window.TK7Tactics?.stop();
+            if (pageId !== 'page-lineup'){window.TK7Tactics?.stop();closeLineupNameEditor();}
             if (!canManage() && pageId === 'page-setup') { alert(currentUser ? 'บัญชีของคุณยังไม่ได้รับอนุมัติจาก Superadmin' : 'คุณต้องเข้าสู่ระบบผู้ดูแลเพื่อเข้าถึงหน้านี้'); if (!currentUser) loginModal.style.display = 'block'; return; } 
             if (activePage === 'page-scores' && pageId !== 'page-scores') flushScoreSave();
             activePage = pageId; shouldRestoreScroll = false; 
