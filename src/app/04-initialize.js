@@ -84,8 +84,8 @@
             if (!getAuthRedirectError() && (isPasswordRecoveryRedirect() || pendingPasswordRecovery)) {
                 openResetPasswordModal();
             }
-            await refreshUserAccess();
-            await initializeVenues();
+            await Promise.all([refreshUserAccess(),readVenues()]);
+            await initializeVenues({catalogReady:true});
             if(new URLSearchParams(location.search).get('account')==='1'){
                 if(currentUser){location.replace('account.html');return;}
                 setAuthModalTab('login');loginModal.style.display='block';

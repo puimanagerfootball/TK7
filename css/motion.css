@@ -331,3 +331,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .lineup-name-open #content{overflow:hidden}
 
 @media(min-width:768px){#page-lineup > .page-header{width:min(100%,calc(var(--lineup-pitch-width,420px) + 280px));max-width:704px;box-sizing:border-box;margin-inline:auto;gap:16px;align-items:center}#page-lineup > .page-header h1{margin:0;white-space:nowrap}}
+
+@media(min-width:768px){#page-lineup .lineup-sidebar{align-self:center}}

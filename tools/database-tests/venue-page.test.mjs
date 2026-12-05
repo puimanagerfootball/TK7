@@ -9,11 +9,11 @@ const venueA={id:'tk7',name:'TK7 Stadium',map_url:'https://maps.app.goo.gl/venue
 const venueB={id:'venue-b',name:'สนาม B',map_url:'https://maps.app.goo.gl/venue-b',default_start_time:'19:00',default_minutes:10,is_primary:false,is_visible:true,updated_at:'2026-12-03T12:00:00.123456+00:00'};
 const date='2026-12-04',uid='11111111-1111-4111-8111-111111111111';
 const wait=async predicate=>{for(let i=0;i<150;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('Page did not reach expected state');};
-async function page({search='',primary='tk7',signedIn=true,role='superadmin',defaults={},avatarPath=null,initialAuthEvent=false,assetGate=null,fixtureTeamSize=null}={}){
+async function page({search='',primary='tk7',signedIn=true,role='superadmin',defaults={},avatarPath=null,initialAuthEvent=false,assetGate=null,fixtureTeamSize=null,profileWaitsForCatalog=false}={}){
  const errors=[],calls=[],catalog=[{...venueA,...defaults,is_primary:primary==='tk7'},{...venueB,is_primary:primary==='venue-b'}];
  const virtualConsole=new VirtualConsole();virtualConsole.on('jsdomError',error=>errors.push(error.message));virtualConsole.on('error',(...args)=>errors.push(args.join(' ')));
  const dom=new JSDOM(fs.readFileSync(root+'/index.html','utf8'),{url:'https://puimanagerfootball.github.io/TK7/'+search,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
- const w=dom.window;let authListener,realtimeListener;
+ const w=dom.window;let authListener,realtimeListener;let releaseProfile;const catalogReady=new Promise(resolve=>releaseProfile=resolve);
  const assets=[],append=w.document.head.append.bind(w.document.head);
  w.document.head.append=(...nodes)=>{append(...nodes);for(const node of nodes){if(node.tagName!=='SCRIPT')continue;const file=new URL(node.src).pathname.split('/').pop();if(!/^lineup-(path|tactics|media|video)\.js$/.test(file))continue;assets.push(file);Promise.resolve().then(()=>assetGate?.(file)).then(()=>{w.eval(fs.readFileSync(root+'/js/'+file,'utf8'));node.onload?.();}).catch(()=>node.onerror?.());}};
  Object.assign(w,{Headers,Request,Response,TextEncoder,TextDecoder,structuredClone});
@@ -24,6 +24,8 @@ async function page({search='',primary='tk7',signedIn=true,role='superadmin',def
  w.fetch=async(url,options={})=>{
   const u=new URL(url),headers=new Headers(options.headers),method=options.method||'GET',body=options.body?JSON.parse(options.body):null;
   calls.push({path:u.pathname,params:u.searchParams,headers,method,body});
+  if(u.pathname.endsWith('/tk7_venue_catalog'))releaseProfile();
+  if(profileWaitsForCatalog&&u.pathname.endsWith('/profiles'))await catalogReady;
   const json=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
   if(u.pathname.endsWith('/tk7_venues'))return json(catalog);
   if(u.pathname.endsWith('/profiles'))return json([{id:uid,display_name:'Test admin',role,status:'approved',avatar_path:avatarPath}]);
@@ -168,3 +170,5 @@ test('double click edits a name in a dialog and keyboard resizing leaves the pit
 test('cancelled names are discarded and leaving the lineup closes the editor',async()=>{const p=await page();try{const d=p.w.document;d.querySelector('.nav-btn[data-page="page-lineup"]').click();await wait(()=>p.w.TK7Tactics&&!d.querySelector('#lineup-pitch').inert);const open=()=>d.querySelector('#lineup-pitch [data-slot-id="CM"]').dispatchEvent(new p.w.MouseEvent('dblclick',{bubbles:true}));open();d.querySelector('#lineup-name-input').value='discard';d.querySelector('#lineup-name-cancel').click();assert.equal(d.querySelector('#lineup-pitch [data-slot-id="CM"] .slot-name').textContent,'ว่าง');open();d.querySelector('.nav-btn[data-page="page-schedule"]').click();assert.equal(d.querySelector('#lineup-name-dialog').open,false);assert.equal(d.documentElement.classList.contains('lineup-name-open'),false);assert.deepEqual(p.errors,[]);}finally{p.close();}});
 
 test('two finger taps with ordinary touch drift and a slower interval open the name dialog directly',async()=>{const p=await page();try{const d=p.w.document;d.querySelector('.nav-btn[data-page="page-lineup"]').click();await wait(()=>p.w.TK7Tactics&&!d.querySelector('#lineup-pitch').inert);const pitch=d.querySelector('#lineup-pitch'),slot=pitch.querySelector('[data-slot-id="CM"]');pitch.setPointerCapture=()=>{};pitch.hasPointerCapture=()=>false;pitch.getBoundingClientRect=()=>({left:0,top:0,width:300,height:450});let now=1000;p.w.Date.now=()=>now;const fire=(node,type,x,y)=>{const event=new p.w.Event(type,{bubbles:true,cancelable:true});Object.assign(event,{button:0,isPrimary:true,pointerId:1,pointerType:'touch',clientX:x,clientY:y});node.dispatchEvent(event);};fire(slot,'pointerdown',150,225);fire(pitch,'pointermove',160,227);fire(pitch,'pointerup',160,227);now+=450;fire(slot,'pointerdown',150,225);fire(pitch,'pointerup',150,225);assert.equal(d.querySelector('#lineup-name-dialog').open,true);assert.equal(d.activeElement,d.querySelector('#lineup-name-input'));assert.equal(p.w.TK7Tactics.snapshot().players.find(p=>p.id==='CM').route.length,0);assert.deepEqual(p.errors,[]);}finally{p.close();}});
+
+test('startup fetches the authorized catalog while the profile read is still pending',async()=>{const p=await page({profileWaitsForCatalog:true});try{assert.equal(p.calls.filter(c=>c.path.endsWith('/tk7_venue_catalog')).length,1);assert.equal(p.calls.filter(c=>c.path.endsWith('/profiles')).length,1);assert.ok(p.w.document.querySelector('#schedule-container .match-card'));assert.equal(p.calls.some(c=>c.method!=='GET'&&c.path.endsWith('/match_days')),false);assert.deepEqual(p.errors,[]);}finally{p.close();}});

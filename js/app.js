@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.4) */
+/* TK7 app logic (Ver 7.3.5) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -386,8 +386,8 @@
             if (!getAuthRedirectError() && (isPasswordRecoveryRedirect() || pendingPasswordRecovery)) {
                 openResetPasswordModal();
             }
-            await refreshUserAccess();
-            await initializeVenues();
+            await Promise.all([refreshUserAccess(),readVenues()]);
+            await initializeVenues({catalogReady:true});
             if(new URLSearchParams(location.search).get('account')==='1'){
                 if(currentUser){location.replace('account.html');return;}
                 setAuthModalTab('login');loginModal.style.display='block';
@@ -2735,8 +2735,8 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
             document.getElementById('venue-manager-btn').hidden=!canConfigureVenue();
             document.getElementById('my-account-btn').hidden=!currentUser||canConfigureVenue();
         }
-        async function initializeVenues() {
-            await readVenues();
+        async function initializeVenues({catalogReady=false}={}) {
+            if(!catalogReady)await readVenues();
             const requested=window.TK7Venue.requested(location.search)??(new URLSearchParams(location.search).has('date')?'tk7':null);
             const selected=requested?venueCatalog.find(v=>v.id===requested):(venueCatalog.find(v=>v.canManage&&v.isPrimary)||venueCatalog.find(v=>v.canManage)||venueCatalog.find(v=>v.isPrimary)||venueCatalog[0]);
             if(!selected)throw Error('ไม่พบสนามในลิงก์ กรุณาตรวจลิงก์อีกครั้ง');

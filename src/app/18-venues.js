@@ -26,8 +26,8 @@
             document.getElementById('venue-manager-btn').hidden=!canConfigureVenue();
             document.getElementById('my-account-btn').hidden=!currentUser||canConfigureVenue();
         }
-        async function initializeVenues() {
-            await readVenues();
+        async function initializeVenues({catalogReady=false}={}) {
+            if(!catalogReady)await readVenues();
             const requested=window.TK7Venue.requested(location.search)??(new URLSearchParams(location.search).has('date')?'tk7':null);
             const selected=requested?venueCatalog.find(v=>v.id===requested):(venueCatalog.find(v=>v.canManage&&v.isPrimary)||venueCatalog.find(v=>v.canManage)||venueCatalog.find(v=>v.isPrimary)||venueCatalog[0]);
             if(!selected)throw Error('ไม่พบสนามในลิงก์ กรุณาตรวจลิงก์อีกครั้ง');
