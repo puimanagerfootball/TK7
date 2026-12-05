@@ -77,9 +77,9 @@ function recoverLogin(account,manual=false){
  try{options.storage=sessionStorage}catch{}
  return tk7RecoverLineAccount(account,options);
 }
-async function api(action,payload={}){
+async function api(action,payload={},signal){
  if(demo)return demoApi(action,payload);
- const r=await fetch(window.TK7_CONFIG.apiUrl,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(25000),body:JSON.stringify({action,lang,idToken:liff.getIDToken(),accessToken:liff.getAccessToken(),sessionId,...payload,venue:venueId})});
+ const r=await fetch(window.TK7_CONFIG.apiUrl,{method:"POST",headers:{"Content-Type":"application/json"},signal:signal||AbortSignal.timeout(25000),body:JSON.stringify({action,lang,idToken:liff.getIDToken(),accessToken:liff.getAccessToken(),sessionId,...payload,venue:venueId})});
  const result=await r.json().catch(()=>({}));
  if(r.status===401&&result.relogin){const redirecting=recoverLogin({status:'expired_access_token'});throw Error(redirecting?T('relogin'):(lang==='en'?'Please close and reopen this page to sign in again':'กรุณาปิดหน้านี้แล้วเปิดใหม่เพื่อเข้าสู่ระบบอีกครั้ง'))}
  if(!r.ok)throw Error(result.error||T("down"));
@@ -113,7 +113,7 @@ function renderVenuePicker(){
  picker.replaceChildren(...choices.map(v=>el('option',{value:v.id,text:v.name})));picker.value=venueId;
  picker.onchange=async()=>{
   if(busy){picker.value=venueId;return;}
-  busy=true;picker.disabled=true;venueId=picker.value;loadSeq++;sessionId='';roster=null;dates=[];selected.clear();closeSheet();renderDates();renderBoard();
+  busy=true;picker.disabled=true;venueId=picker.value;loadSeq++;rosterController?.abort();sessionId='';roster=null;dates=[];selected.clear();closeSheet();renderDates();renderBoard();
   const url=new URL(location.href);url.searchParams.set('venue',venueId);url.searchParams.delete('date');history.replaceState(null,'',url);
   try{const result=await api('dates');dates=result.dates||[];window.TK7_SELECTED_VENUE=window.TK7Venue.normalize(result.venue);venueOptions=(result.venues||[]).map(window.TK7Venue.normalize);
    sessionId=(dates.find(d=>d.isOpen)||dates[0])?.id||'';renderDates();if(sessionId)await loadRoster(true,true);else fail(T('noDates'));
@@ -400,22 +400,24 @@ function banner(title,msg){
  const b=$("banner");b.replaceChildren(el("strong",{text:title}),el("span",{text:msg}),el("button",{type:"button","aria-label":T("close"),text:"✕",onclick:()=>b.classList.remove("show")}));
  b.classList.add("show");clearTimeout(banner.t);banner.t=setTimeout(()=>b.classList.remove("show"),6000);
 }
-let rosterFlight=null;
+let rosterFlight=null,rosterController=null;
 async function loadRoster(showSkeleton=false,fresh=false){
  const sid=sessionId;
  if(busy&&!fresh)return;
  if(!fresh&&rosterFlight?.sid===sid)return rosterFlight.promise;
- const promise=loadRosterNow(showSkeleton);rosterFlight={sid,promise};
- try{return await promise;}finally{if(rosterFlight?.promise===promise)rosterFlight=null;}
+ rosterController?.abort();const controller=new AbortController();rosterController=controller;
+ const timer=setTimeout(()=>controller.abort(),25000);
+ const promise=loadRosterNow(showSkeleton,controller.signal);rosterFlight={sid,promise};
+ try{return await promise;}finally{clearTimeout(timer);if(rosterFlight?.promise===promise)rosterFlight=null;if(rosterController===controller)rosterController=null;}
 }
-async function loadRosterNow(showSkeleton=false){
+async function loadRosterNow(showSkeleton=false,signal){
  const seq=++loadSeq;const sid=sessionId;if(!sid)return;
  $("refresh").classList.add("spin");
  if(showSkeleton){roster=null;renderBoard();$("board").append(el("div",{class:"grid"},[1,2,3,4].map(()=>el("div",{class:"skeleton"}))))}
  const prev=roster&&roster.sessionKey===sid?roster:null;
  try{const payload={sessionId:sid};
   if(prev){payload.knownRosterRevision=prev.revision;payload.knownScheduleVersion=prev.scheduleVersion;}
-  const {rosterUnchanged,...result}=await api("roster",payload);if(seq!==loadSeq||sid!==sessionId)return;
+  const {rosterUnchanged,...result}=await api("roster",payload,signal);if(seq!==loadSeq||sid!==sessionId)return;
   const next={...(rosterUnchanged?prev:{schedule:prev?.schedule??null,scheduleVersion:prev?.scheduleVersion}),...result,sessionKey:sid};
   if(next.schedule&&next.venue)next.schedule={...next.schedule,venue:next.venue};
   MAX=window.TK7Venue.teamSize(next);

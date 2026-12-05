@@ -21,6 +21,8 @@
                     if (Object.prototype.hasOwnProperty.call(appData, changedDate)) {
                         delete appData[changedDate];
                     }
+                    // An update to an existing offscreen date does not change the date list.
+                    if(payload.eventType==='UPDATE'&&(!payload.old?.match_date||payload.old.match_date===changedDate)&&[...document.getElementById('schedule-date-selector').options].some(option=>option.value===changedDate))return;
                     // วันอื่น: รีเฟรชรายการวันที่เท่านั้น — อย่ากระโดดหน้าผู้ใช้
                     const readVenueEpoch=venueEpoch,datesSequence=++realtimeDatesLoadSequence;
                     const { data: datesData } = await db.from('match_days').select('match_date').order('match_date', { ascending: false });

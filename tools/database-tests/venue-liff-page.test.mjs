@@ -14,7 +14,7 @@ async function page(search='',teamSize=7){
  Object.assign(w,{Headers,Request,Response,AbortSignal,AbortController,TextEncoder,TextDecoder});
  w.liff={init:async()=>{sdk.init++;},isLoggedIn:()=>true,getDecodedIDToken:()=>({name:'Test player'}),getLanguage:()=> 'th',getIDToken:()=> 'test-id',getAccessToken:()=> 'test-access',login:()=>sdk.login++,isInClient:()=>false};
  w.fetch=async(url,options)=>{
-  const body=JSON.parse(options.body);calls.push(body);const venue=venues.find(v=>v.id===body.venue);if(!venue)throw Error('Unexpected venue');
+  const body=JSON.parse(options.body);calls.push({...body,signal:options.signal});const venue=venues.find(v=>v.id===body.venue);if(!venue)throw Error('Unexpected venue');
   if(body.action==='dates')return new Response(JSON.stringify({venue,venues,account:{name:'Test player',status:'ready'},dates:[{id:venue.id+'-session',date:'2026-12-04',startTime:'20:15',timePerMatch:8,isOpen:true}]}));
   if(body.action==='roster'){
    if(hold&&venue.id==='tk7')await hold;
@@ -50,6 +50,7 @@ test('late roster responses from the old venue cannot replace the selected venue
   await wait(()=>p.calls.filter(c=>c.action==='roster'&&c.venue==='tk7').length===2);
   const picker=p.w.document.getElementById('venue-select');picker.value='venue-b';picker.dispatchEvent(new p.w.Event('change'));
   await wait(()=>p.w.document.getElementById('board').textContent.includes('Player B'));
+  assert.equal(p.calls.filter(c=>c.action==='roster'&&c.venue==='tk7').at(-1).signal.aborted,true);
   release();await new Promise(r=>setTimeout(r,30));
   assert.equal(p.w.document.getElementById('board').textContent.includes('Player A'),false);
   assert.equal(p.w.document.querySelector('#info a[href]').href,venues[1].mapUrl);assert.deepEqual(p.errors,[]);

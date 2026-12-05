@@ -40,4 +40,4 @@
  const setupVisible=()=>!!$('page-setup')?.offsetParent;
  setInterval(()=>{if(!document.hidden&&setupVisible()&&!document.activeElement?.closest?.('#page-setup input,#page-setup select,#page-setup textarea'))load()},20000);
  document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>setupVisible()&&load(),200)));
- db.auth.onAuthStateChange?.(()=>setTimeout(()=>{load()},1200));
+ db.auth.onAuthStateChange?.(()=>setTimeout(()=>{if(!canManage()){card.style.display='none';return;}if(!document.hidden&&setupVisible())load()},1200));

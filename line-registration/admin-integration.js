@@ -1,13 +1,13 @@
 /* Generated from src/registration-admin/. Edit source sections, then run node scripts/build-browser.mjs. */
 // Serialize refreshes and discard a read started before a confirmed change.
 function createTK7OverviewLoader(read,apply,onError){
- let running=null,epoch=0;
+ let running=null,epoch=0,completed=-1;
  const refresh=async(fresh=false)=>{
-  if(fresh)epoch++;
-  while(running){if(!fresh)return running;await running;}
+  const desired=fresh?++epoch:epoch;
+  while(running){if(!fresh)return running;await running;if(completed>=desired)return true;}
   const started=epoch;
   const job=Promise.resolve().then(read).then(
-   value=>{if(started===epoch)apply(value);return true;},
+   value=>{if(started===epoch){apply(value);completed=started;}return true;},
    error=>{if(started===epoch)onError(error);return false;}
   );
   running=job;
@@ -644,5 +644,5 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
  const setupVisible=()=>!!$('page-setup')?.offsetParent;
  setInterval(()=>{if(!document.hidden&&setupVisible()&&!document.activeElement?.closest?.('#page-setup input,#page-setup select,#page-setup textarea'))load()},20000);
  document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>setupVisible()&&load(),200)));
- db.auth.onAuthStateChange?.(()=>setTimeout(()=>{load()},1200));
+ db.auth.onAuthStateChange?.(()=>setTimeout(()=>{if(!canManage()){card.style.display='none';return;}if(!document.hidden&&setupVisible())load()},1200));
 }};

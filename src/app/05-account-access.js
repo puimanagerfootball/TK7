@@ -53,10 +53,10 @@
             hasSuperadmin = !!data;
         }
 
-        async function refreshUserAccess() {
+        async function refreshUserAccess({refreshVenues=true}={}) {
             await loadUserProfile();
             await refreshSuperadminFlag();
-            if(venueReady){
+            if(venueReady&&refreshVenues){
                 try{await readVenues();currentVenue=venueCatalog.find(v=>v.id===currentVenue.id)||{...currentVenue,canManage:false,canConfigure:false};}
                 catch{currentVenue={...currentVenue,canManage:false,canConfigure:false};}
                 renderVenueControls();

@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.5) */
+/* TK7 app logic (Ver 7.3.6) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -330,9 +330,9 @@
             document.getElementById('lineup-name-dialog').addEventListener('click',event=>{if(event.target===event.currentTarget)closeLineupNameEditor();});
             document.addEventListener('tk7:venue-changed',closeLineupNameEditor);
             document.getElementById('share-lineup-btn').addEventListener('click', shareCurrentLineup);
-            window.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
-            window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
-            if(window.ResizeObserver){const observer=new ResizeObserver(()=>requestAnimationFrame(fitLineupPitch));observer.observe(contentContainer);}
+            window.addEventListener('resize',queueLineupFit);
+            window.visualViewport?.addEventListener('resize',queueLineupFit);
+            if(window.ResizeObserver){const observer=new ResizeObserver(queueLineupFit);observer.observe(contentContainer);}
             document.getElementById('lineup-video').addEventListener('click',openLineupVideo);
             document.getElementById('lineup-tools-retry').addEventListener('click',ensureLineupTools);
             globalThis.TK7SpeedDial?.mount(document.getElementById('lineup-share-menu'),'แชร์');
@@ -415,7 +415,7 @@
                     try {
                         if (prevId !== nextId) {
                             if (currentUser && !pendingPasswordRecovery) loginModal.style.display = 'none';
-                            await refreshUserAccess();
+                            await refreshUserAccess({refreshVenues:false});
                             if(currentUser&&new URLSearchParams(location.search).get('account')==='1'){location.replace('account.html');return;}
                             if(sequence===authRefreshSequence)await initializeVenues();
                             if (sequence === authRefreshSequence) await loadInitialData();
@@ -492,10 +492,10 @@
             hasSuperadmin = !!data;
         }
 
-        async function refreshUserAccess() {
+        async function refreshUserAccess({refreshVenues=true}={}) {
             await loadUserProfile();
             await refreshSuperadminFlag();
-            if(venueReady){
+            if(venueReady&&refreshVenues){
                 try{await readVenues();currentVenue=venueCatalog.find(v=>v.id===currentVenue.id)||{...currentVenue,canManage:false,canConfigure:false};}
                 catch{currentVenue={...currentVenue,canManage:false,canConfigure:false};}
                 renderVenueControls();
@@ -1302,7 +1302,7 @@
 
             renderLineupPitchAndNames();
             ensureLineupTools();
-            requestAnimationFrame(fitLineupPitch);
+            queueLineupFit();
         }
 
         let lineupNameEdit=null,lineupNameSettling=false,lineupNameSettleTimer;
@@ -1379,6 +1379,8 @@
             }else{option?.remove();select.value=lineupFormationId;}
         }
         // Preserve a usable minimum on very short screens; those can still scroll.
+        let lineupFitFrame=null;
+        function queueLineupFit(){if(activePage!=='page-lineup'||lineupFitFrame!==null)return;lineupFitFrame=requestAnimationFrame(()=>{lineupFitFrame=null;fitLineupPitch();});}
         function fitLineupPitch(){
             if(activePage!=='page-lineup'||document.getElementById('lineup-name-dialog').open||lineupNameSettling)return;
             const pitch=document.getElementById('lineup-pitch'),wrap=pitch.parentElement;
@@ -1388,8 +1390,8 @@
             const bottom=Math.min(container.bottom,nav.top||innerHeight,window.visualViewport?.height||innerHeight);
             const offset=bounds.top-container.top+contentContainer.scrollTop;
             const width=Math.max(216,Math.min(420,(bottom-container.top-offset-16)*2/3));
-            wrap.style.setProperty('--lineup-pitch-width',width+'px');
-            document.getElementById('page-lineup').style.setProperty('--lineup-pitch-width',width+'px');
+            if(wrap.style.getPropertyValue('--lineup-pitch-width')!==width+'px')wrap.style.setProperty('--lineup-pitch-width',width+'px');
+            const page=document.getElementById('page-lineup');if(page.style.getPropertyValue('--lineup-pitch-width')!==width+'px')page.style.setProperty('--lineup-pitch-width',width+'px');
         }
 
         async function shareCurrentLineup() {
@@ -1983,6 +1985,8 @@
                     if (Object.prototype.hasOwnProperty.call(appData, changedDate)) {
                         delete appData[changedDate];
                     }
+                    // An update to an existing offscreen date does not change the date list.
+                    if(payload.eventType==='UPDATE'&&(!payload.old?.match_date||payload.old.match_date===changedDate)&&[...document.getElementById('schedule-date-selector').options].some(option=>option.value===changedDate))return;
                     // วันอื่น: รีเฟรชรายการวันที่เท่านั้น — อย่ากระโดดหน้าผู้ใช้
                     const readVenueEpoch=venueEpoch,datesSequence=++realtimeDatesLoadSequence;
                     const { data: datesData } = await db.from('match_days').select('match_date').order('match_date', { ascending: false });

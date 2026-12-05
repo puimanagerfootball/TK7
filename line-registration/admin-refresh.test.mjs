@@ -83,3 +83,5 @@ test('a late match-day request cannot overwrite the most recently selected day',
  const a=context.prepareSetupFormForDate('a'),b=context.prepareSetupFormForDate('b');
  pending.get('b').resolve();await b;pending.get('a').resolve();await a;assert.deepEqual(applied,['b']);
 });
+
+test('concurrent fresh refreshes share one up-to-date read after the obsolete poll',async()=>{const pending=[],applied=[];const refresh=createLoader(()=>{const d=deferred();pending.push(d);return d.promise;},value=>applied.push(value),()=>{});const poll=refresh();await Promise.resolve();const a=refresh(true),b=refresh(true),c=refresh(true);pending[0].resolve('old');await poll;await Promise.resolve();assert.equal(pending.length,2);pending[1].resolve('current');await Promise.all([a,b,c]);assert.equal(pending.length,2);assert.deepEqual(applied,['current']);});

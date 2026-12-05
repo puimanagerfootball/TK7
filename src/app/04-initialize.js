@@ -28,9 +28,9 @@
             document.getElementById('lineup-name-dialog').addEventListener('click',event=>{if(event.target===event.currentTarget)closeLineupNameEditor();});
             document.addEventListener('tk7:venue-changed',closeLineupNameEditor);
             document.getElementById('share-lineup-btn').addEventListener('click', shareCurrentLineup);
-            window.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
-            window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(fitLineupPitch));
-            if(window.ResizeObserver){const observer=new ResizeObserver(()=>requestAnimationFrame(fitLineupPitch));observer.observe(contentContainer);}
+            window.addEventListener('resize',queueLineupFit);
+            window.visualViewport?.addEventListener('resize',queueLineupFit);
+            if(window.ResizeObserver){const observer=new ResizeObserver(queueLineupFit);observer.observe(contentContainer);}
             document.getElementById('lineup-video').addEventListener('click',openLineupVideo);
             document.getElementById('lineup-tools-retry').addEventListener('click',ensureLineupTools);
             globalThis.TK7SpeedDial?.mount(document.getElementById('lineup-share-menu'),'แชร์');
@@ -113,7 +113,7 @@
                     try {
                         if (prevId !== nextId) {
                             if (currentUser && !pendingPasswordRecovery) loginModal.style.display = 'none';
-                            await refreshUserAccess();
+                            await refreshUserAccess({refreshVenues:false});
                             if(currentUser&&new URLSearchParams(location.search).get('account')==='1'){location.replace('account.html');return;}
                             if(sequence===authRefreshSequence)await initializeVenues();
                             if (sequence === authRefreshSequence) await loadInitialData();

@@ -82,7 +82,7 @@
 
             renderLineupPitchAndNames();
             ensureLineupTools();
-            requestAnimationFrame(fitLineupPitch);
+            queueLineupFit();
         }
 
         let lineupNameEdit=null,lineupNameSettling=false,lineupNameSettleTimer;
@@ -159,6 +159,8 @@
             }else{option?.remove();select.value=lineupFormationId;}
         }
         // Preserve a usable minimum on very short screens; those can still scroll.
+        let lineupFitFrame=null;
+        function queueLineupFit(){if(activePage!=='page-lineup'||lineupFitFrame!==null)return;lineupFitFrame=requestAnimationFrame(()=>{lineupFitFrame=null;fitLineupPitch();});}
         function fitLineupPitch(){
             if(activePage!=='page-lineup'||document.getElementById('lineup-name-dialog').open||lineupNameSettling)return;
             const pitch=document.getElementById('lineup-pitch'),wrap=pitch.parentElement;
@@ -168,8 +170,8 @@
             const bottom=Math.min(container.bottom,nav.top||innerHeight,window.visualViewport?.height||innerHeight);
             const offset=bounds.top-container.top+contentContainer.scrollTop;
             const width=Math.max(216,Math.min(420,(bottom-container.top-offset-16)*2/3));
-            wrap.style.setProperty('--lineup-pitch-width',width+'px');
-            document.getElementById('page-lineup').style.setProperty('--lineup-pitch-width',width+'px');
+            if(wrap.style.getPropertyValue('--lineup-pitch-width')!==width+'px')wrap.style.setProperty('--lineup-pitch-width',width+'px');
+            const page=document.getElementById('page-lineup');if(page.style.getPropertyValue('--lineup-pitch-width')!==width+'px')page.style.setProperty('--lineup-pitch-width',width+'px');
         }
 
         async function shareCurrentLineup() {
