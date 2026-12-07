@@ -226,3 +226,26 @@ test('different owners keep independent capacities and their own LINE imports',a
  await login(db,bob,'alice-six');await assert.rejects(rows(db,"select public.tk7_admin_import_roster($1,gen_random_uuid(),0,'2099-01-03',$2)",[sid,JSON.stringify([{team:'green',slots:Array(6).fill('other owner')}])]),/denied|Admin required/);
  }finally{await db.close();}
 });
+
+const deleteMigration=()=>read(fs.readdirSync(new URL('../../supabase/migrations/',import.meta.url)).find(n=>n.endsWith('_delete_empty_venue.sql')));
+test('only an owner can delete an empty secondary venue with its exact revision',async()=>{
+ const db=await setup();try{await db.exec(deleteMigration());const o=await approve(db,await apply(db,alice,'Alice'),3,3);const primary=await venue(db,alice,o,'alice-main'),secondary=await venue(db,alice,o,'alice-extra');
+ await login(db,staff);await assert.rejects(rows(db,'select public.tk7_delete_empty_venue($1,$2,$3)',[o.id,secondary.id,secondary.updated_at]),/Owner required/);
+ await login(db,null);await assert.rejects(rows(db,'select public.tk7_delete_empty_venue($1,$2,$3)',[o.id,secondary.id,secondary.updated_at]),/permission denied/);
+ await login(db,alice);await assert.rejects(rows(db,'select public.tk7_delete_empty_venue($1,$2,null)',[o.id,secondary.id]),/Venue changed/);
+ await assert.rejects(rows(db,'select public.tk7_delete_empty_venue($1,$2,$3)',[o.id,primary.id,primary.updated_at]),/Primary venue/);
+ await rows(db,'select public.tk7_delete_empty_venue($1,$2,$3)',[o.id,secondary.id,secondary.updated_at]);
+ await rows(db,'select public.tk7_delete_empty_venue($1,$2,$3)',[o.id,secondary.id,secondary.updated_at]);
+ assert.equal((await rows(db,'select count(*)::int n from public.tk7_venues where organization_id=$1',[o.id]))[0].n,1);
+ }finally{await db.close();}
+});
+test('venue deletion preserves fixtures and sessions and cannot cross ownership boundaries',async()=>{
+ const db=await setup();try{await db.exec(deleteMigration());const o=await approve(db,await apply(db,alice,'Alice'),4,3);await venue(db,alice,o,'alice-main');const fixtures=await venue(db,alice,o,'alice-fixtures'),sessions=await venue(db,alice,o,'alice-sessions');
+ await login(db,alice,fixtures.id);await rows(db,"insert into public.match_days(venue_id,match_date,settings,schedule) values($1,'2030-01-01','{}','[]')",[fixtures.id]);
+ await db.exec('reset role');await rows(db,"insert into public.tk7_signup_sessions(venue_id,match_date,environment,group_id,teams) values($1,'2030-01-01','production','tk7',array['green','red'])",[sessions.id]);
+ await login(db,alice);for(const v of [fixtures,sessions])await assert.rejects(rows(db,'select public.tk7_delete_empty_venue($1,$2,$3)',[o.id,v.id,v.updated_at]),/Venue has history/);
+ const other=await approve(db,await apply(db,bob,'Bob'));await venue(db,bob,other,'bob-main');await login(db,bob);
+ await assert.rejects(rows(db,'select public.tk7_delete_empty_venue($1,$2,$3)',[other.id,fixtures.id,fixtures.updated_at]),/Venue access denied/);
+ await db.exec('reset role');assert.equal((await rows(db,'select count(*)::int n from public.match_days where venue_id=$1',[fixtures.id]))[0].n,1);assert.equal((await rows(db,'select count(*)::int n from public.tk7_signup_sessions where venue_id=$1',[sessions.id]))[0].n,1);
+ }finally{await db.close();}
+});
