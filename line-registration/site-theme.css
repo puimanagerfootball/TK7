@@ -14,3 +14,5 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #176
 
 /* Hide scroll rails without disabling wheel, touch or keyboard scrolling. */
 *{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+body::before,body::after{content:none!important;border:0!important}.wrap{max-width:none!important;width:100%;padding-inline:24px;box-sizing:border-box}@media(max-width:767px){.wrap{padding-inline:12px}}

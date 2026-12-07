@@ -1467,3 +1467,12 @@ button, a, input, select, textarea, summary { touch-action: manipulation; }
 
 /* Hide scroll rails without disabling wheel, touch or keyboard scrolling. */
 *{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+/* Shared full-width page shell. Inner tools keep their functional aspect ratio. */
+body::before,body::after{border:0!important}body::after{content:none!important}
+#app{max-width:none!important;width:100%!important;margin-inline:0}
+#app>#content{padding-inline:24px}
+#setup-content-wrapper{max-width:none!important;width:100%;margin-inline:0}
+#app .bottom-nav{max-width:none;width:100%;left:0;right:0}
+#page-lineup>.page-header{width:100%!important;max-width:none;margin-inline:0!important}
+@media(max-width:767px){#app>#content{padding-inline:12px}}

@@ -77,3 +77,9 @@ body>main{padding-bottom:40px}.section-heading{padding:0 2px}.section-heading h2
  .account-management .venue-grid{grid-template-columns:minmax(0,1fr)}
  .account-management .venue-summary h3 img{width:34px;height:34px}
 }
+
+/* Use the same full-width shell on account, platform and help pages. */
+body::before,body::after{border:0!important}body::after{content:none!important}
+body>main,body.account-management>main,.help-page{max-width:none!important;width:100%;margin-inline:0;padding-inline:24px}
+.account-header{padding-inline:24px}
+@media(max-width:767px){body>main,body.account-management>main,.help-page{padding-inline:12px}.account-header{padding-inline:12px}}

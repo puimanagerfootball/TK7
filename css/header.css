@@ -54,3 +54,5 @@
 @media(prefers-reduced-motion:reduce){.app-topbar .venue-tools a,.app-topbar .venue-tools button,.app-topbar .platform-admin-button{transition:none}}
 
 @media(min-width:768px) and (max-width:1023px){.app-topbar #auth-section .auth-meta{justify-content:flex-end}}
+
+#app>.app-topbar{max-width:none;width:100%}
