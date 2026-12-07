@@ -1,4 +1,4 @@
-import {buildMenuMessage,shareAvailability} from './share-card.mjs?v=7.3.16';
+import {buildMenuMessage,shareAvailability} from './share-card.mjs?v=7.3.17';
 
 export function createDirectShare({liffId,loadSdk,redirectUri,now=Date.now}){
  const configured=typeof liffId==='string'&&/^\d+-[A-Za-z0-9]+$/.test(liffId)&&liffId!=='2012278818-W0pIi2y0';

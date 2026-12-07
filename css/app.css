@@ -21,9 +21,11 @@
 #setup-content-wrapper #team-toggle-container { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 #setup-content-wrapper .team-toggle { margin:0; min-width:0; }
 @media(max-width:599px) {
- #setup-content-wrapper .team-toggle { flex-direction:column; gap:10px; padding:10px; }
- #setup-content-wrapper .team-toggle .team-emblem { width:100%; min-width:0; max-width:none; padding:8px 4px; font-size:12px; }
- #setup-content-wrapper .team-toggle .switch { flex:none; margin:0; }
+ #setup-content-wrapper .team-toggle { flex-direction:row; align-items:center; gap:6px; padding:8px 6px; }
+ #setup-content-wrapper .team-toggle .team-emblem { flex:1; width:0; min-width:0; max-width:none; height:32px; min-height:32px; padding:6px 2px; font-size:11px; white-space:nowrap; }
+ #setup-content-wrapper .team-toggle .switch { flex:0 0 34px; width:34px; height:22px; margin:0; }
+ #setup-content-wrapper .team-toggle .slider:before { width:18px; height:18px; left:2px; bottom:2px; }
+ #setup-content-wrapper .team-toggle input:checked + .slider:before { transform:translateX(12px); }
 }
 @media(min-width:600px) { #setup-content-wrapper #team-toggle-container { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 #setup-content-wrapper .setup-workflow-card { display:grid; grid-template-columns:minmax(0,1fr); padding:18px; gap:18px; margin:0; }

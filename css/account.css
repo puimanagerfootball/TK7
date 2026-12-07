@@ -83,3 +83,30 @@ body::before,body::after{border:0!important}body::after{content:none!important}
 body>main,body.account-management>main,.help-page{max-width:none!important;width:100%;margin-inline:0;padding-inline:24px}
 .account-header{padding-inline:24px}
 @media(max-width:767px){body>main,body.account-management>main,.help-page{padding-inline:12px}.account-header{padding-inline:12px}}
+
+/* Management navigation lives in the header; the main app header is unchanged. */
+.account-management .account-header{background:#194f39;border-color:#32674e;min-height:76px}
+.account-management .account-header .brand{color:#f6faf3}
+.account-management .account-header .brand img{width:48px;height:48px;object-fit:contain;filter:none}
+.account-management .account-header .account-floating-nav{position:static;inset:auto;z-index:auto;pointer-events:auto;isolation:auto;padding:0}
+.account-management .account-header .account-home-float{position:static;min-height:42px;padding:9px 14px;border-radius:12px;background:#247bae;border:1px solid #4393be;box-shadow:0 2px 0 #145c86;color:white}
+.account-management .page-footer{padding:22px 24px;text-align:center}
+.account-management #platform-list,.account-management #user-list{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.account-management #platform-list>.platform-card{margin:0;min-width:0}
+.account-management #platform-users .user-row{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:14px;margin:0;padding:16px;border:1px solid #c3d5bb;border-radius:14px;background:#f4f8ef;min-width:0;min-height:140px}
+.account-management #platform-users .user-row>.button,.account-management #platform-users .user-row>.badge{align-self:flex-end}
+.account-management #user-list>.hint,.account-management #platform-list>.empty{grid-column:1/-1}
+@media(min-width:768px){
+ .account-management .venue-grid,.account-management #platform-list,.account-management #user-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .account-management .plan-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1280px){
+ .account-management .venue-grid,.account-management #platform-list,.account-management #user-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:767px){
+ .account-management .account-header{min-height:66px;gap:12px}
+ .account-management .account-header .brand img{width:42px;height:42px}
+ .account-management .account-header .account-home-float{width:42px;height:42px;padding:0;min-height:42px;gap:0}
+ .account-management .account-header .account-home-float span:last-child{display:none}
+ .account-management .page-footer{padding:20px 16px;text-align:center}
+}
