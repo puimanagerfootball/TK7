@@ -9,12 +9,23 @@
             return (fallback || 'เกิดข้อผิดพลาด') + ': ' + msg;
         }
 
-        async function handleLogin(e) {
-            e.preventDefault();
-            const email = document.getElementById('login-email').value;
-            const password = document.getElementById('login-password').value;
-            const { error } = await db.auth.signInWithPassword({ email, password });
-            if (error) alert(formatAuthError(error, 'เข้าสู่ระบบไม่สำเร็จ'));
+        let authActionFlight=null,logoutFlight=null;
+        function runAuthAction(formId,label,work){
+            if(authActionFlight)return authActionFlight;
+            const form=document.getElementById(formId),button=form.querySelector('[type="submit"]'),content=[...button.childNodes];
+            const controls=[...document.querySelectorAll('#login-form input,#login-form button,#signup-form input,#signup-form button,#reset-password-form input,#reset-password-form button,#auth-tab-login,#auth-tab-signup')],disabled=controls.map(node=>node.disabled);
+            form.setAttribute('aria-busy','true');controls.forEach(node=>node.disabled=true);button.replaceChildren(label);
+            authActionFlight=Promise.resolve().then(work).catch(error=>alert(formatAuthError(error,'เชื่อมต่อระบบบัญชีไม่สำเร็จ กรุณาลองใหม่'))).finally(()=>{form.removeAttribute('aria-busy');button.replaceChildren(...content);controls.forEach((node,i)=>node.disabled=disabled[i]);authActionFlight=null;});
+            return authActionFlight;
+        }
+        function handleLogin(e){
+            e.preventDefault();if(authActionFlight)return authActionFlight;
+            const email=document.getElementById('login-email').value.trim(),password=document.getElementById('login-password').value;
+            return runAuthAction('login-form','กำลังเข้าสู่ระบบ…',async()=>{
+                const {data,error}=await db.auth.signInWithPassword({email,password});
+                if(error){alert(formatAuthError(error,'เข้าสู่ระบบไม่สำเร็จ'));return;}
+                if(data?.session&&currentUser?.id===data.session.user.id){loginModal.style.display='none';document.getElementById('login-password').value='';}
+            });
         }
 
         async function handleSignup(e) {
@@ -24,6 +35,7 @@
             const password = document.getElementById('signup-password').value;
             if (password.length < 15) return alert('กรุณาใช้รหัสผ่านอย่างน้อย 15 ตัวอักษร หรือวลีผ่านที่จำได้');
             if (!displayName) { alert('กรุณากรอกชื่อที่แสดง'); return; }
+            return runAuthAction('signup-form','กำลังสมัครสมาชิก…',async()=>{
             const { data, error } = await db.auth.signUp({
                 email,
                 password,
@@ -40,9 +52,11 @@
             showToast('สมัครสำเร็จ — เปิดสนามของฉันเพื่อเริ่มใช้งาน');
             loginModal.style.display = 'none';
             document.getElementById('signup-form').reset();
+            });
         }
 
-        async function handleLogout() {
+        function handleLogout(){if(logoutFlight)return logoutFlight;const disabled=logoutBtn.disabled;logoutBtn.disabled=true;logoutFlight=performLogout().catch(error=>alert(formatAuthError(error,'ออกจากระบบไม่สำเร็จ'))).finally(()=>{logoutBtn.disabled=disabled;logoutFlight=null;});return logoutFlight;}
+        async function performLogout() {
             if (!await flushScoreSave() || scoreEdits.size) {
                 if (!confirm('คะแนนยังไม่บันทึก ต้องการออกจากระบบและยกเลิกคะแนนที่แก้ในเครื่องหรือไม่?')) return;
                 scoreRecoveryStore.clearUser(currentUser?.id);

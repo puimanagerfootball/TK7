@@ -46,9 +46,11 @@ function link(text,url,kind='secondary'){const n=el('a',text,'button '+kind);n.h
 function badge(status,text){return el('span',text||statusLabels[status]||status,'badge '+status);}
 async function load(){const sequence=++loadSequence;const{data:{session},error}=await client.auth.getSession();if(error)throw error;userId=session?.user?.id||null;
  $('signed-out').hidden=!!userId;$('owner-view').hidden=!userId||platformPage;$('account-identity').textContent=session?.user?.email||'พื้นที่สำหรับเจ้าของสนามและแอดมิน';if(!userId){account=null;return;}
+ const profileReady=(async()=>{
  const {data:profile,error:profileError}=await client.from('profiles').select('id,status').eq('id',userId).maybeSingle();if(profileError)throw profileError;profileBlocked=profile?.status==='rejected';
  if(!profile){const{error}=await client.from('profiles').insert({id:userId,email:session.user.email,display_name:String(session.user.user_metadata?.display_name||session.user.email.split('@')[0]).slice(0,40),role:'admin',status:'pending'});if(error)throw error;}
- const result=await rpc('tk7_my_account');if(sequence!==loadSequence)return;account=result;renderOwner();$('owner-view').hidden=platformPage;if(platformPage){if(account.platform_admin){$('platform-view').hidden=false;await loadPlatform(true);}else{message('ส่วนนี้สำหรับผู้ดูแลแพลตฟอร์มเท่านั้น',true);}}
+})();
+ const [,result]=await Promise.all([profileReady,rpc('tk7_my_account')]);if(sequence!==loadSequence)return;account=result;renderOwner();$('owner-view').hidden=platformPage;if(platformPage){if(account.platform_admin){$('platform-view').hidden=false;await loadPlatform(true);}else{message('ส่วนนี้สำหรับผู้ดูแลแพลตฟอร์มเท่านั้น',true);}}
 }
 function renderOwner(){const org=account.organizations[0];const summary=$('organization-summary');summary.replaceChildren();$('application').hidden=!!org;$('add-venue').hidden=!active(org)||profileBlocked;$('add-venue').disabled=!!org&&account.venues.filter(v=>v.organization_id===org.id).length>=org.max_venues;
  if(org){const panel=el('section',undefined,'panel subscription'),info=el('div');info.append(el('h2',org.name),el('p',org.plan_name),el('p',`สนาม ${account.venues.filter(v=>v.organization_id===org.id).length} / ${org.max_venues} · แอดมิน ${new Set(account.admins.map(a=>a.user_id)).size} / ${org.max_admins}`,'limits'),el('p','ใช้งานถึง: '+date(org.expires_at),'limits'));panel.append(info,badge(org.status,org.status==='active'&&!active(org)?'หมดอายุแล้ว':undefined));if(!active(org))summary.append(panel);

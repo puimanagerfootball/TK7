@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.6) */
+/* TK7 app logic (Ver 7.3.7) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -415,9 +415,9 @@
                     try {
                         if (prevId !== nextId) {
                             if (currentUser && !pendingPasswordRecovery) loginModal.style.display = 'none';
-                            await refreshUserAccess({refreshVenues:false});
+                            await Promise.all([refreshUserAccess({refreshVenues:false}),readVenues()]);
                             if(currentUser&&new URLSearchParams(location.search).get('account')==='1'){location.replace('account.html');return;}
-                            if(sequence===authRefreshSequence)await initializeVenues();
+                            if(sequence===authRefreshSequence)await initializeVenues({catalogReady:true});
                             if (sequence === authRefreshSequence) await loadInitialData();
                         } else if (currentUser) {
                             await refreshUserAccess();
@@ -698,12 +698,23 @@
             return (fallback || 'เกิดข้อผิดพลาด') + ': ' + msg;
         }
 
-        async function handleLogin(e) {
-            e.preventDefault();
-            const email = document.getElementById('login-email').value;
-            const password = document.getElementById('login-password').value;
-            const { error } = await db.auth.signInWithPassword({ email, password });
-            if (error) alert(formatAuthError(error, 'เข้าสู่ระบบไม่สำเร็จ'));
+        let authActionFlight=null,logoutFlight=null;
+        function runAuthAction(formId,label,work){
+            if(authActionFlight)return authActionFlight;
+            const form=document.getElementById(formId),button=form.querySelector('[type="submit"]'),content=[...button.childNodes];
+            const controls=[...document.querySelectorAll('#login-form input,#login-form button,#signup-form input,#signup-form button,#reset-password-form input,#reset-password-form button,#auth-tab-login,#auth-tab-signup')],disabled=controls.map(node=>node.disabled);
+            form.setAttribute('aria-busy','true');controls.forEach(node=>node.disabled=true);button.replaceChildren(label);
+            authActionFlight=Promise.resolve().then(work).catch(error=>alert(formatAuthError(error,'เชื่อมต่อระบบบัญชีไม่สำเร็จ กรุณาลองใหม่'))).finally(()=>{form.removeAttribute('aria-busy');button.replaceChildren(...content);controls.forEach((node,i)=>node.disabled=disabled[i]);authActionFlight=null;});
+            return authActionFlight;
+        }
+        function handleLogin(e){
+            e.preventDefault();if(authActionFlight)return authActionFlight;
+            const email=document.getElementById('login-email').value.trim(),password=document.getElementById('login-password').value;
+            return runAuthAction('login-form','กำลังเข้าสู่ระบบ…',async()=>{
+                const {data,error}=await db.auth.signInWithPassword({email,password});
+                if(error){alert(formatAuthError(error,'เข้าสู่ระบบไม่สำเร็จ'));return;}
+                if(data?.session&&currentUser?.id===data.session.user.id){loginModal.style.display='none';document.getElementById('login-password').value='';}
+            });
         }
 
         async function handleSignup(e) {
@@ -713,6 +724,7 @@
             const password = document.getElementById('signup-password').value;
             if (password.length < 15) return alert('กรุณาใช้รหัสผ่านอย่างน้อย 15 ตัวอักษร หรือวลีผ่านที่จำได้');
             if (!displayName) { alert('กรุณากรอกชื่อที่แสดง'); return; }
+            return runAuthAction('signup-form','กำลังสมัครสมาชิก…',async()=>{
             const { data, error } = await db.auth.signUp({
                 email,
                 password,
@@ -729,9 +741,11 @@
             showToast('สมัครสำเร็จ — เปิดสนามของฉันเพื่อเริ่มใช้งาน');
             loginModal.style.display = 'none';
             document.getElementById('signup-form').reset();
+            });
         }
 
-        async function handleLogout() {
+        function handleLogout(){if(logoutFlight)return logoutFlight;const disabled=logoutBtn.disabled;logoutBtn.disabled=true;logoutFlight=performLogout().catch(error=>alert(formatAuthError(error,'ออกจากระบบไม่สำเร็จ'))).finally(()=>{logoutBtn.disabled=disabled;logoutFlight=null;});return logoutFlight;}
+        async function performLogout() {
             if (!await flushScoreSave() || scoreEdits.size) {
                 if (!confirm('คะแนนยังไม่บันทึก ต้องการออกจากระบบและยกเลิกคะแนนที่แก้ในเครื่องหรือไม่?')) return;
                 scoreRecoveryStore.clearUser(currentUser?.id);
@@ -2663,6 +2677,7 @@ document.getElementById('forgot-password-link').onclick = async (e) => {
         return;
     }
 
+    return runAuthAction('login-form','กำลังส่งลิงก์…',async()=>{
     const { error } = await db.auth.resetPasswordForEmail(email, {
         redirectTo: 'https://puimanagerfootball.github.io/TK7/',
     });
@@ -2673,6 +2688,7 @@ document.getElementById('forgot-password-link').onclick = async (e) => {
         alert('ถ้ามีบัญชีนี้ ระบบจะส่งลิงก์ไปที่อีเมล\n\nขั้นตอนถัดไป:\n1) เปิดอีเมล แล้วคลิกลิงก์\n2) เว็บจะเปิดพร้อมฟอร์ม "ตั้งรหัสผ่านใหม่"\n3) กรอกรหัสใหม่ → กดบันทึก → ล็อกอินใหม่\n\n(เช็ค Junk Mail ด้วย / โควต้าเมล ~2 ฉบับต่อชม.)');
         loginModal.style.display = 'none';
     }
+    });
 };
 
 // Source: src/app/16-password-reset.js
@@ -2690,6 +2706,7 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
         return;
     }
 
+    return runAuthAction('reset-password-form','กำลังบันทึกรหัสผ่าน…',async()=>{
     const { error } = await db.auth.updateUser({ password: newPassword });
 
     if (error) {
@@ -2708,6 +2725,7 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
         }
         location.href = 'https://puimanagerfootball.github.io/TK7/';
     }
+    });
 };
 
 // Source: src/app/18-venues.js

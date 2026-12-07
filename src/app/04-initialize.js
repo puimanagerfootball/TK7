@@ -113,9 +113,9 @@
                     try {
                         if (prevId !== nextId) {
                             if (currentUser && !pendingPasswordRecovery) loginModal.style.display = 'none';
-                            await refreshUserAccess({refreshVenues:false});
+                            await Promise.all([refreshUserAccess({refreshVenues:false}),readVenues()]);
                             if(currentUser&&new URLSearchParams(location.search).get('account')==='1'){location.replace('account.html');return;}
-                            if(sequence===authRefreshSequence)await initializeVenues();
+                            if(sequence===authRefreshSequence)await initializeVenues({catalogReady:true});
                             if (sequence === authRefreshSequence) await loadInitialData();
                         } else if (currentUser) {
                             await refreshUserAccess();

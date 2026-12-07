@@ -10,7 +10,7 @@ const env={TK7_APP_ORIGIN:'https://example.test',LINE_LOGIN_CHANNEL_ID:'20122788
 const sid=crypto.randomUUID(),entry=crypto.randomUUID();
 const req=(body,path='',origin=env.TK7_APP_ORIGIN)=>new Request('https://edge.test/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
 const ok=data=>new Response(JSON.stringify(data));
-function harness({identity={sub:'Uverified',name:'Pui'},verifyStatus=200,replayed=false,settings=[{group_id:'legacy-dataset',environment:'production'}],missingSession=false,dbError=false,profile={userId:"Uabc123",displayName:"Pui Profile"},profileStatus=200,scheduleDay=null,readGate=null,quotaAllowed=true,matchDate='2099-11-06',venue='tk7',venueRows=null,teamSize=7}={}){
+function harness({identity={sub:'Uverified',name:'Pui'},verifyStatus=200,replayed=false,settings=[{group_id:'legacy-dataset',environment:'production'}],missingSession=false,dbError=false,profile={userId:"Uabc123",displayName:"Pui Profile"},profileStatus=200,scheduleDay=null,readGate=null,actorGate=null,quotaAllowed=true,matchDate='2099-11-06',venue='tk7',venueRows=null,teamSize=7}={}){
  const calls=[],writes=[];
  const handler=createHandler(env,async(url,options={})=>{
   calls.push(url);assert.ok(!url.includes('/v2/bot/'),'must never call a LINE Bot API');
@@ -18,11 +18,12 @@ function harness({identity={sub:'Uverified',name:'Pui'},verifyStatus=200,replaye
    assert.equal(options.body.get('client_id'),env.LINE_LOGIN_CHANNEL_ID);
    return verifyStatus===200?ok(identity):new Response('',{status:verifyStatus});
   }
-  if(url==='https://api.line.me/v2/profile')return profileStatus===200?ok(profile):new Response('',{status:profileStatus});
+  if(url==='https://api.line.me/v2/profile'){if(actorGate)await actorGate('profile');return profileStatus===200?ok(profile):new Response('',{status:profileStatus});}
   if(url.endsWith('rpc/tk7_security_quota')&&!dbError)return ok({allowed:quotaAllowed,retry_after:30});
   if(url.endsWith('rpc/tk7_secure_mutation')){const body=JSON.parse(options.body);writes.push({rpc:body.p_rpc,...body.p_args});if(!replayed)writes.push({actor_id:body.p_actor,actor_name:body.p_name,detail:body.p_detail});return ok({count:1,revision:2,replayed});}
   if(dbError)return new Response('{"message":"Database unavailable"}',{status:503});
   if(url.endsWith('rpc/tk7_signup_context')){
+   if(actorGate)await actorGate('context');
    const venues=venueRows||[globalThis.TK7Venue.legacy],selected=venues.find(v=>v.id===JSON.parse(options.body).p_venue);
    if(!selected)return new Response('{"message":"Venue unavailable"}',{status:400});
    return ok({group:settings[0]?.group_id,environment:settings[0]?.environment,venue:selected,venues});
@@ -47,6 +48,14 @@ test('all retired bot routes return 410 without network requests',async()=>{
  const {handler,calls}=harness();
  for(const path of ['webhook','worker'])assert.equal((await handler(req({events:[],jobId:crypto.randomUUID(),lease:crypto.randomUUID()},path))).status,410);
  assert.equal(calls.length,0);
+});
+test('verified LINE fallback profile and venue context load concurrently after quota', {timeout:2000},async()=>{
+ let releaseProfile;const profileStarted=new Promise(resolve=>releaseProfile=resolve),reads=[];
+ const {handler,calls}=harness({identity:{sub:'Uverified'},profile:{userId:'Uverified',displayName:'Pui'},actorGate:async kind=>{reads.push(kind);if(kind==='profile')releaseProfile();if(kind==='context')await profileStarted;}});
+ const response=await handler(req({action:'dates',idToken:'valid',accessToken:'valid-access'}));
+ assert.equal(response.status,200);assert.ok(reads.includes('profile'));assert.ok(reads.includes('context'));
+ const quota=calls.findIndex(url=>url.endsWith('rpc/tk7_security_quota'));
+ assert.ok(quota>0);assert.ok(calls.findIndex(url=>url.endsWith('rpc/tk7_signup_context'))>quota);assert.ok(calls.indexOf('https://api.line.me/v2/profile')>quota);
 });
 test('a second venue scopes its dates, roster, fixture and public map together',async()=>{
  const venue={id:'venue-b',name:'สนาม B',map_url:'https://maps.app.goo.gl/venue-b',is_visible:true};

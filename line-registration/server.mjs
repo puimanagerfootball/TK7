@@ -48,7 +48,8 @@ export function createHandler(env,fetcher=fetch){
    const identity=await verified.json();if(typeof identity.sub!=='string'||!identity.sub.trim())return reply({error:'Invalid identity'},401);
    const quota=await db('rpc/tk7_security_quota',{p_subject:identity.sub,p_mutation:!globalThis.TK7Security.reads.has(b.action)});
    if(!quota?.allowed){const retry=Math.max(1,Number(quota?.retry_after)||60);return reply({error:L('ทำรายการถี่เกินไป กรุณารอ '+retry+' วินาที','Too many requests. Please wait '+retry+' seconds'),retryAfter:retry},429,{'Retry-After':String(retry)});}
-   const a=await active(b.venue||'tk7');
+   const readActor=async()=>{
+
    // Only accept profile names belonging to the verified LINE identity.
    let actorName=typeof identity.name==='string'?identity.name.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60):'';
    let profileStatus=actorName?'ready':'missing_access_token';
@@ -60,6 +61,9 @@ export function createHandler(env,fetcher=fetch){
     }catch{profileStatus='profile_unavailable'}
    }
    actorName||='LINE user · '+identity.sub.slice(-6);
+    return {actorName,profileStatus};
+   };
+   const [a,{actorName,profileStatus}]=await Promise.all([active(b.venue||'tk7'),readActor()]);
    const filter=filterOf(a);
    if(b.action==='dates'){
     const sessions=await db('tk7_signup_sessions?select=id,match_date,is_open,start_time,time_per_match,team_size&'+filter+'&is_open=eq.true&match_date=gte.'+bangkokToday()+'&order=match_date');

@@ -12,6 +12,7 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
         return;
     }
 
+    return runAuthAction('reset-password-form','กำลังบันทึกรหัสผ่าน…',async()=>{
     const { error } = await db.auth.updateUser({ password: newPassword });
 
     if (error) {
@@ -30,5 +31,6 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
         }
         location.href = 'https://puimanagerfootball.github.io/TK7/';
     }
+    });
 };
 

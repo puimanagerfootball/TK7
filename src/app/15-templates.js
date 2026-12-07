@@ -229,6 +229,7 @@ document.getElementById('forgot-password-link').onclick = async (e) => {
         return;
     }
 
+    return runAuthAction('login-form','กำลังส่งลิงก์…',async()=>{
     const { error } = await db.auth.resetPasswordForEmail(email, {
         redirectTo: 'https://puimanagerfootball.github.io/TK7/',
     });
@@ -239,5 +240,6 @@ document.getElementById('forgot-password-link').onclick = async (e) => {
         alert('ถ้ามีบัญชีนี้ ระบบจะส่งลิงก์ไปที่อีเมล\n\nขั้นตอนถัดไป:\n1) เปิดอีเมล แล้วคลิกลิงก์\n2) เว็บจะเปิดพร้อมฟอร์ม "ตั้งรหัสผ่านใหม่"\n3) กรอกรหัสใหม่ → กดบันทึก → ล็อกอินใหม่\n\n(เช็ค Junk Mail ด้วย / โควต้าเมล ~2 ฉบับต่อชม.)');
         loginModal.style.display = 'none';
     }
+    });
 };
 

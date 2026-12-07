@@ -115,8 +115,8 @@ test('a late profile response cannot restore the previous account after sign out
 });
 test('Auth callback returns before starting any database refresh',async()=>{
  let callback;const timers=[],reads=[];const context={venueEpoch:0,fixtureChanges:0,currentVenue:{id:"tk7"},db:{auth:{onAuthStateChange:fn=>callback=fn}},scoreWriter:{discard(){}},scoreEdits:new Map(),activeScoreRecoveries:new Set(),currentUser:null,userProfile:null,pendingPasswordRecovery:false,loginModal:{style:{}},refreshAuthUI(){},openResetPasswordModal(){},refreshUserAccess:async()=>reads.push('profile'),loadInitialData:async()=>reads.push('data'),showToast(){},setTimeout:fn=>timers.push(fn)};
- Object.assign(context,{URLSearchParams,location:{search:''},initializeVenues:async()=>reads.push('venues')});
- vm.createContext(context);vm.runInContext(between('            let authRefreshSequence = 0;','            listenToRealtimeChanges();'),context);assert.equal(callback('SIGNED_IN',{user:{id:'one'}}),undefined);assert.equal(reads.length,0);await timers[0]();assert.deepEqual(reads,['profile','venues','data']);
+ Object.assign(context,{URLSearchParams,location:{search:''},readVenues:async()=>reads.push('catalog'),initializeVenues:async()=>reads.push('venues')});
+ vm.createContext(context);vm.runInContext(between('            let authRefreshSequence = 0;','            listenToRealtimeChanges();'),context);assert.equal(callback('SIGNED_IN',{user:{id:'one'}}),undefined);assert.equal(reads.length,0);await timers[0]();assert.deepEqual(reads,['profile','catalog','venues','data']);
 });
 test('retired preview and legacy signup modals are absent',()=>{
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');for(const id of ['team-select-modal','share-image-modal'])assert.ok(!html.includes('id="'+id+'"'),id);
