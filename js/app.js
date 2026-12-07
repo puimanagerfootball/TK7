@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.10) */
+/* TK7 app logic (Ver 7.3.11) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -1550,7 +1550,7 @@
                 const container = document.getElementById('team-toggle-container');
                 container.innerHTML = TEAMS.map((team, index) => {
                     const isChecked = index < 5 ? 'checked' : '';
-                    return `<div class="team-toggle"><div class="team-emblem ${team.slug}">${team.name}</div><label class="switch"><input type="checkbox" class="team-switch" data-team-slug="${team.slug}" ${isChecked}><span class="slider"></span></label></div>`;
+                    return `<div class="team-toggle"><label class="switch team-color ${team.slug}" title="เลือก${team.name}"><input type="checkbox" class="team-switch" aria-label="เลือก${team.name}" data-team-slug="${team.slug}" ${isChecked}><span class="slider" aria-hidden="true">✓</span></label><div class="team-emblem ${team.slug}">${team.name}</div></div>`;
                 }).join('');
                 refreshOpenerDropdowns();
                 document.getElementById('match-date').addEventListener('change', async (e) => {

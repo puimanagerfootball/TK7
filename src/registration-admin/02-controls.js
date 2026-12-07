@@ -30,8 +30,8 @@
  const title=el('h2',{},el('span',{class:'tk7l-title-icon','aria-hidden':'true'},globalThis.TK7Icons?.node('ball')),el('span',{text:'ลงชื่อเตะบอล'}));
  card.append(el('div',{class:'tk7l-header'},title,dateTabs),actions,connection,status,logBox);
  // Keep visual and keyboard order identical on mobile and desktop.
- const preview=$('schedule-preview-card'),save=$('generate-schedule-btn');
- if(preview)preview.before(card);else if(save)save.before(card);
+ const slot=$('setup-registration-slot'),preview=$('schedule-preview-card'),save=$('generate-schedule-btn');
+ if(slot)slot.append(card);else if(preview)preview.before(card);else if(save)save.before(card);
 
  let data=null,mutating=false,lastSig='',syncTimer=null,pulledFor='',presetTimer=null,applying=false;
  let setupDefaultResolved=false;
