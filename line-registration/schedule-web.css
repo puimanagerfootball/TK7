@@ -1361,7 +1361,7 @@ button, a, input, select, textarea, summary { touch-action: manipulation; }
 #page-schedule .date-selector-container { grid-template-columns: minmax(0, 1fr) auto auto; }
 #app .date-selector-container select { width: 100%; }
 #app .bottom-nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-#app .nav-btn { width: 100%; }
+#app .nav-btn { width: 100%; white-space: nowrap; }
 .tk7l-modal .tk7l-sheet { width: min(700px, 100%); }
 .tk7l-modal .tk7l-sheet input:not([type=checkbox]), .tk7l-modal .tk7l-sheet select, .tk7l-modal .tk7l-sheet textarea { max-width: 100%; }
 @media (min-width: 768px) and (max-width: 1023px) {

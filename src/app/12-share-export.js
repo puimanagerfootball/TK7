@@ -169,7 +169,7 @@
             exportWrapper.style.left = '0';
             const headerDiv = document.createElement('div'); headerDiv.className = 'export-header';
             let title = '';
-            if (elementId === 'schedule-container') title = 'ตารางการแข่งขัน'; else if (elementId === 'scores-container') title = 'ผลการแข่งขัน'; else if (elementId === 'leaderboard-container') title = 'ตารางคะแนน';
+            if (elementId === 'schedule-container') title = 'ตารางแข่ง'; else if (elementId === 'scores-container') title = 'ผลการแข่งขัน'; else if (elementId === 'leaderboard-container') title = 'ตารางคะแนน';
             const formattedDate = new Date(currentDateKey + 'T00:00:00').toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
             headerDiv.innerHTML = `<h1>${globalThis.TK7Icons?.html('ball')||''} ${title}</h1><h2>วันที่ ${formattedDate}</h2>`;
             const venueLabel=document.createElement('p');venueLabel.textContent=currentVenue.name;

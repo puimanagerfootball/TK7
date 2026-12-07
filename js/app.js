@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.7) */
+/* TK7 app logic (Ver 7.3.8) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -605,11 +605,11 @@
             if (!generateBtn) return;
             const hasSchedule = !!(appData[date]?.schedule && appData[date].schedule.length > 0);
             if (hasSchedule) {
-                generateBtn.replaceChildren(globalThis.TK7Icons?.node('save')||'', ' อัปเดตตารางแข่งขัน');
+                generateBtn.replaceChildren(globalThis.TK7Icons?.node('save')||'', ' อัปเดตตารางแข่ง');
                 generateBtn.classList.remove('btn-primary', 'btn-secondary');
                 generateBtn.classList.add('btn-warning');
             } else {
-                generateBtn.replaceChildren(globalThis.TK7Icons?.node('save')||'', ' บันทึกตารางแข่งขัน');
+                generateBtn.replaceChildren(globalThis.TK7Icons?.node('save')||'', ' บันทึกตารางแข่ง');
                 generateBtn.classList.remove('btn-warning', 'btn-secondary');
                 generateBtn.classList.add('btn-primary');
             }
@@ -1061,7 +1061,7 @@
                 return;
             } finally {fixtureChanges--;}
             scheduleOpenerDraft = null;
-            showToast('อัปเดตตารางแข่งขันแล้ว');
+            showToast('อัปเดตตารางแข่งแล้ว');
             if (date === currentDateKey) await loadDataForDate(date, { syncSetupDate: false });
             else delete appData[date];
         }
@@ -1125,7 +1125,7 @@
             const dayData = appData[date];
 
             if (!dayData || !dayData.schedule || dayData.schedule.length === 0) {
-                renderWithMorph(container, createNoDataMessage('ยังไม่มีตารางการแข่งขันสำหรับวันนี้', 'calendar'));
+                renderWithMorph(container, createNoDataMessage('ยังไม่มีตารางแข่งสำหรับวันนี้', 'calendar'));
                 applyColumnMajorGrid(container);
                 templateInfoBadge.textContent = '';
                 templateInfoBadge.style.display = 'none';
@@ -1901,7 +1901,7 @@
             exportWrapper.style.left = '0';
             const headerDiv = document.createElement('div'); headerDiv.className = 'export-header';
             let title = '';
-            if (elementId === 'schedule-container') title = 'ตารางการแข่งขัน'; else if (elementId === 'scores-container') title = 'ผลการแข่งขัน'; else if (elementId === 'leaderboard-container') title = 'ตารางคะแนน';
+            if (elementId === 'schedule-container') title = 'ตารางแข่ง'; else if (elementId === 'scores-container') title = 'ผลการแข่งขัน'; else if (elementId === 'leaderboard-container') title = 'ตารางคะแนน';
             const formattedDate = new Date(currentDateKey + 'T00:00:00').toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
             headerDiv.innerHTML = `<h1>${globalThis.TK7Icons?.html('ball')||''} ${title}</h1><h2>วันที่ ${formattedDate}</h2>`;
             const venueLabel=document.createElement('p');venueLabel.textContent=currentVenue.name;

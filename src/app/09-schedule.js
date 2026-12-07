@@ -265,7 +265,7 @@
                 return;
             } finally {fixtureChanges--;}
             scheduleOpenerDraft = null;
-            showToast('อัปเดตตารางแข่งขันแล้ว');
+            showToast('อัปเดตตารางแข่งแล้ว');
             if (date === currentDateKey) await loadDataForDate(date, { syncSetupDate: false });
             else delete appData[date];
         }
@@ -329,7 +329,7 @@
             const dayData = appData[date];
 
             if (!dayData || !dayData.schedule || dayData.schedule.length === 0) {
-                renderWithMorph(container, createNoDataMessage('ยังไม่มีตารางการแข่งขันสำหรับวันนี้', 'calendar'));
+                renderWithMorph(container, createNoDataMessage('ยังไม่มีตารางแข่งสำหรับวันนี้', 'calendar'));
                 applyColumnMajorGrid(container);
                 templateInfoBadge.textContent = '';
                 templateInfoBadge.style.display = 'none';

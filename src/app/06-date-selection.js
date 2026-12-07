@@ -3,11 +3,11 @@
             if (!generateBtn) return;
             const hasSchedule = !!(appData[date]?.schedule && appData[date].schedule.length > 0);
             if (hasSchedule) {
-                generateBtn.replaceChildren(globalThis.TK7Icons?.node('save')||'', ' อัปเดตตารางแข่งขัน');
+                generateBtn.replaceChildren(globalThis.TK7Icons?.node('save')||'', ' อัปเดตตารางแข่ง');
                 generateBtn.classList.remove('btn-primary', 'btn-secondary');
                 generateBtn.classList.add('btn-warning');
             } else {
-                generateBtn.replaceChildren(globalThis.TK7Icons?.node('save')||'', ' บันทึกตารางแข่งขัน');
+                generateBtn.replaceChildren(globalThis.TK7Icons?.node('save')||'', ' บันทึกตารางแข่ง');
                 generateBtn.classList.remove('btn-warning', 'btn-secondary');
                 generateBtn.classList.add('btn-primary');
             }
