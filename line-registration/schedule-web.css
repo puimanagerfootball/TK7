@@ -1464,3 +1464,6 @@ button, a, input, select, textarea, summary { touch-action: manipulation; }
 .export-venue-map{font-size:14px;overflow-wrap:anywhere}
 
 #lineup-pitch.lineup-loading{pointer-events:none;opacity:.65}#lineup-tools-retry[hidden]{display:none!important}#lineup-tools-retry{display:block;margin:8px auto 0;min-height:40px;padding:8px 14px;border-radius:10px}
+
+/* Hide scroll rails without disabling wheel, touch or keyboard scrolling. */
+*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
