@@ -226,14 +226,9 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
  const logBox=el('details',{class:'tk7l-log'});
  const title=el('h2',{},el('span',{class:'tk7l-title-icon','aria-hidden':'true'},globalThis.TK7Icons?.node('ball')),el('span',{text:'ลงชื่อเตะบอล'}));
  card.append(el('div',{class:'tk7l-header'},title,dateTabs),actions,connection,status,logBox);
- // มือถือ: ใต้ช่องวันที่/เวลา · คอม: กว้างเต็มหน้า ใต้สองคอลัมน์ (เหนือปุ่มบันทึกตาราง)
- const wide=matchMedia('(min-width: 768px), (orientation: landscape)');
- // การ์ด LINE อยู่ล่างสุดของหน้าจัดการทีม (ใต้ปุ่มบันทึก/แชร์) ทั้งมือถือและคอม
- function place(){
-  const last=$('generate-schedule-btn');
-  if(last)last.after(card);else document.querySelector('.setup-settings-card')?.after(card);
- }
- place();wide.addEventListener?.('change',place);
+ // Keep visual and keyboard order identical on mobile and desktop.
+ const preview=$('schedule-preview-card'),save=$('generate-schedule-btn');
+ if(preview)preview.before(card);else if(save)save.before(card);
 
  let data=null,mutating=false,lastSig='',syncTimer=null,pulledFor='',presetTimer=null,applying=false;
  let setupDefaultResolved=false;

@@ -1,50 +1,21 @@
 /* TK7 styles — extracted for easier maintenance */
 
-/* --- แก้ไขจุดที่ 2: บังคับแบ่ง 2 คอลัมน์สำหรับหน้าจอแนวนอน/คอม --- */
-@media (min-width: 768px) {
-    body { overflow-y: auto !important; }
-    #app { height: auto; min-height: 100vh; }
-    main { overflow: visible; padding-bottom: 120px; }
-
-    #setup-content-wrapper {
-        display: grid !important;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-        gap: 12px 20px !important;
-        align-items: start;
-    }
-
-    #setup-content-wrapper > .page-header {
-        grid-column: 1 / -1 !important;
-        text-align: center;
-        margin-bottom: 4px;
-    }
-
-    /* คอลัมน์ซ้าย: เลือกทีม */
-    #setup-content-wrapper > .setup-teams-card {
-        grid-column: 1 !important;
-        grid-row: 2 !important;
-        margin-bottom: 0;
-    }
-
-    /* คอลัมน์ขวา: ซ้อนการ์ดในคอลัมน์เดียว — ไม่สร้างแถวว่างดันปุ่มลง */
-    #setup-content-wrapper > .setup-right-col {
-        grid-column: 2 !important;
-        grid-row: 2 !important;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        min-width: 0;
-    }
-    #setup-content-wrapper > .setup-right-col > .card {
-        margin-bottom: 0;
-    }
-
-    /* ปุ่มบันทึก/แชร์: ชิดใต้สองคอลัมน์ทันที */
-    #generate-schedule-btn {
-        grid-column: 1 / -1 !important;
-        margin-top: 4px !important;
-    }
-
+/* Setup follows the same workflow in DOM, keyboard and visual order. */
+#setup-content-wrapper { display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"heading" "settings" "template" "teams" "signup" "preview" "save"; gap:16px; align-items:start; }
+#setup-content-wrapper > .page-header { grid-area:heading; margin-bottom:0; }
+#setup-content-wrapper > .setup-right-col { display:contents; }
+#setup-content-wrapper .card { margin-bottom:0; }
+#setup-content-wrapper .setup-settings-card { grid-area:settings; }
+#advanced-options-card { grid-area:template; }
+#setup-content-wrapper > .setup-teams-card { grid-area:teams; }
+#tk7-line-card { grid-area:signup; }
+#schedule-preview-card { grid-area:preview; }
+#generate-schedule-btn { grid-area:save; width:100%; margin-top:0; }
+@media (min-width:768px) {
+ body { overflow-y:auto !important; }
+ #app { height:auto; min-height:100vh; }
+ main { overflow:visible; padding-bottom:120px; }
+ #setup-content-wrapper { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"heading heading" "settings template" "teams signup" "preview preview" "save save"; gap:20px; }
 }
 @media (min-width: 1024px) {
     /* Fixtures flow down each column on wide screens. */
