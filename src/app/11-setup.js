@@ -59,7 +59,10 @@
             }
             const home = teams.includes(s1?.value) ? s1.value : null;
             const away = teams.includes(s2?.value) && s2.value !== home ? s2.value : null;
+            const saveButton=document.getElementById('generate-schedule-btn');
+            saveButton?.remove();
             previewContent.innerHTML = buildOpenerBoardHtml(home, away, { showRandom: true, clickable: true });
+            if(saveButton)previewContent.querySelector('.opener-board-actions').append(saveButton);
             wireOpenerBoardControls(previewContent, {
                 teamPool: () => [...document.querySelectorAll('.team-switch:checked')].map(sw => sw.dataset.teamSlug),
                 getDate: () => document.getElementById('match-date')?.value || currentDateKey,

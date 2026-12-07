@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.12) */
+/* TK7 app logic (Ver 7.3.13) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -1592,7 +1592,10 @@
             }
             const home = teams.includes(s1?.value) ? s1.value : null;
             const away = teams.includes(s2?.value) && s2.value !== home ? s2.value : null;
+            const saveButton=document.getElementById('generate-schedule-btn');
+            saveButton?.remove();
             previewContent.innerHTML = buildOpenerBoardHtml(home, away, { showRandom: true, clickable: true });
+            if(saveButton)previewContent.querySelector('.opener-board-actions').append(saveButton);
             wireOpenerBoardControls(previewContent, {
                 teamPool: () => [...document.querySelectorAll('.team-switch:checked')].map(sw => sw.dataset.teamSlug),
                 getDate: () => document.getElementById('match-date')?.value || currentDateKey,
