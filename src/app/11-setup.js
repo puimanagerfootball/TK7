@@ -17,7 +17,7 @@
                 const container = document.getElementById('team-toggle-container');
                 container.innerHTML = TEAMS.map((team, index) => {
                     const isChecked = index < 5 ? 'checked' : '';
-                    return `<div class="team-toggle"><label class="switch team-color ${team.slug}" title="เลือก${team.name}"><input type="checkbox" class="team-switch" aria-label="เลือก${team.name}" data-team-slug="${team.slug}" ${isChecked}><span class="slider" aria-hidden="true">✓</span></label><div class="team-emblem ${team.slug}">${team.name}</div></div>`;
+                    return `<div class="team-toggle"><div class="team-emblem ${team.slug}">${team.name}</div><label class="switch"><input type="checkbox" class="team-switch" aria-label="เลือก${team.name}" data-team-slug="${team.slug}" ${isChecked}><span class="slider"></span></label></div>`;
                 }).join('');
                 refreshOpenerDropdowns();
                 document.getElementById('match-date').addEventListener('change', async (e) => {
