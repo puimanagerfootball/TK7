@@ -1,0 +1,45 @@
+TK7 V7.4.0 - Stability and performance review
+Date: 2026-12-07 (Asia/Bangkok)
+
+Changes
+- Team count/full badges now use the selected registration session capacity,
+  including four, five and eleven players, instead of always displaying /7.
+- Concurrent realtime events for the visible match day share their active read.
+  A fresh follow-up preserves changes received while that read was pending.
+  Six overlapping events require two fixture reads in the regression check.
+- Queued refreshes stop when their venue/date is no longer current. Failed reads
+  release the shared request so retry remains available.
+- No database schema, authorization, score-write or saved-fixture changes.
+
+Verification
+- 317 root regression tests plus 109 local PostgreSQL/shipped-page checks.
+- Browser and Edge generated-source consistency checks passed.
+- Vendor advisory check: no listed advisories for the three pinned libraries
+  checked (Supabase JS 2.119.0, morphdom 2.7.0, html2canvas 1.4.1).
+- All 11 sampled production HTML/JS/CSS assets returned HTTP 200 and gzip.
+  This single network sample took 0.45-0.70 seconds per asset; it is not a
+  browser rendering, login, mobile-network or cold-start benchmark.
+- Supabase security, performance and health checks completed. All 14 public
+  tables inspected had RLS enabled. Read-only checks did not alter live data.
+- No ERROR/FATAL severity rows appeared in the queried last-24-hour log
+  aggregates. Sites worker error logs returned no events for that window.
+  These are limited server-side observations, not proof of no client failures.
+
+Existing configuration findings retained
+- Four anonymous and 33 authenticated SECURITY DEFINER function findings:
+  authorized role checks/RPCs remain subject to the existing access model.
+- Leaked password protection remains disabled as previously accepted by owner.
+- Public extension warning remains. No extension relocation was attempted.
+- match_days public-read policy warning remains. Its request-independent
+  current_setting/requested-venue calls already use SELECT subqueries; the
+  venue_active/can_view_venue checks depend on each row's venue_id and must not
+  be replaced with an authorization result cached across unrelated venues.
+
+Limits
+- Browser automation could not initialize due to the tool runtime's workspace
+  path/glob error. Actual desktop/mobile interaction and visual timing were not
+  executed in this run. DOM/CSS simulations do not replace real-device testing.
+- No real login credentials, real LINE delivery or production write operations
+  were used for test traffic. Automated tests use fixtures/local PostgreSQL.
+- This is a scoped release review, not an independent security certification
+  and not a guarantee that every possible defect has been eliminated.

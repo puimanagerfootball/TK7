@@ -349,6 +349,7 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
 // Source: src/registration-admin/05-team-list.js
  // รายการทีมด้านซ้าย: แสดงคนจาก LINE + เปลี่ยนสี + ติ๊กอัตโนมัติ
  function renderTeams(s){
+  const capacity=window.TK7Venue?.teamSize(s)??7;
   const switches=[...document.querySelectorAll('.team-switch')];
   for(const sw of switches){
    const slug=sw.dataset.teamSlug;const row=sw.closest('.team-toggle');if(!row)continue;
@@ -358,7 +359,7 @@ window.TK7Admin={mount({db,canManage,getDisplayName=()=>'',selectDefaultSetupDat
    const players=playersOf(s,slug);
    if(players.length){
     row.classList.add('tk7l-has');
-    row.append(el('span',{class:'tk7l-count'+(players.length>=7?' full':''),title:players.map(p=>p.name).join(', '),text:''+players.length+'/7'}));
+    row.append(el('span',{class:'tk7l-count'+(players.length>=capacity?' full':''),title:players.map(p=>p.name).join(', '),text:''+players.length+'/'+capacity}));
    }
    if(emblem){
     emblem.classList.add('tk7l-tap');emblem.setAttribute('role','button');emblem.setAttribute('tabindex','0');emblem.title='ลงชื่อ / เลือกลบ / ย้ายสี';

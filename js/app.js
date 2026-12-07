@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.3.19) */
+/* TK7 app logic (Ver 7.4.0) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -1981,6 +1981,23 @@
 // Source: src/app/13-realtime.js
 // --- SECTION: DATA/REALTIME ---
         let realtimeDatesLoadSequence=0;
+        let realtimeDayFlight=null;
+        function refreshRealtimeDay(date){
+            if(realtimeDayFlight?.date===date&&realtimeDayFlight.epoch===venueEpoch){
+                realtimeDayFlight.dirty=true;
+                return realtimeDayFlight.promise;
+            }
+            const flight={date,epoch:venueEpoch,dirty:false};
+            flight.promise=(async()=>{
+                do{
+                    flight.dirty=false;
+                    if(flight.epoch!==venueEpoch||date!==currentDateKey)return;
+                    await loadDataForDate(date,{syncSetupDate:false});
+                }while(flight.dirty);
+            })().finally(()=>{if(realtimeDayFlight===flight)realtimeDayFlight=null;});
+            realtimeDayFlight=flight;
+            return flight.promise;
+        }
         function listenToRealtimeChanges() {
             db.channel('match_days_changes', { config: { broadcast: { self: false } } })
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'match_days' }, async (payload) => {
@@ -1996,7 +2013,7 @@
                         // กำลังแก้คะแนนอยู่ / เพิ่งบันทึกเอง → อย่ารีโหลดทับ UI
                         saveScrollPosition();
                         shouldRestoreScroll = true;
-                        await loadDataForDate(currentDateKey, { syncSetupDate: false });
+                        await refreshRealtimeDay(currentDateKey);
                         return;
                     }
                     if (Object.prototype.hasOwnProperty.call(appData, changedDate)) {
