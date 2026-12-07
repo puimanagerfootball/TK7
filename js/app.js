@@ -1,5 +1,5 @@
 /* Generated from src/app/. Edit source sections, then run node scripts/build-browser.mjs. */
-/* TK7 app logic (Ver 7.4.1) */
+/* TK7 app logic (Ver 7.4.2) */
     document.addEventListener('DOMContentLoaded', () => {
 // Source: src/app/00-worker-recovery.js
     if ('serviceWorker' in navigator) {
@@ -2767,9 +2767,10 @@ document.getElementById('reset-password-form').onsubmit = async (e) => {
             document.getElementById('platform-admin-btn').hidden=!isSuperAdmin();
             const picker=document.getElementById('venue-select');picker.replaceChildren();
             const choices=venueCatalog.filter(v=>v.isVisible||v.id===currentVenue.id||isSuperAdmin());
-            for(const venue of choices){const option=document.createElement('option');option.value=venue.id;option.textContent=venue.name;picker.append(option);}
+            for(const venue of choices){const option=document.createElement('option');option.value=venue.id;option.textContent=(venue.id===currentVenue.id?'✓ ':'')+venue.name;picker.append(option);}
             picker.value=currentVenue.id;picker.hidden=choices.length<=1;picker.disabled=changingVenue;
-            const label=document.getElementById('venue-name');label.textContent=currentVenue.name;label.title=currentVenue.name;label.hidden=choices.length>1;
+            picker.setAttribute('aria-label','สลับสนาม · ปัจจุบัน '+currentVenue.name);picker.title='กดโลโก้หรือชื่อเพื่อสลับสนาม';
+            const label=document.getElementById('venue-name');label.textContent=currentVenue.name;label.title=currentVenue.name;label.hidden=false;
             const map=document.getElementById('venue-map');map.href=currentVenue.mapUrl;
             const logo=document.getElementById('venue-logo'),fallback=root.querySelector('.venue-pitch-icon'),logoUrl=window.TK7Venue.logoUrl(currentVenue);
             logo.onerror=null;logo.hidden=!logoUrl;fallback.toggleAttribute('hidden',!!logoUrl);

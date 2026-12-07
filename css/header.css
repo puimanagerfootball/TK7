@@ -56,3 +56,10 @@
 @media(min-width:768px) and (max-width:1023px){.app-topbar #auth-section .auth-meta{justify-content:flex-end}}
 
 #app>.app-topbar{max-width:none;width:100%}
+
+/* A native select covers the logo/name hit area, preserving trusted touch and keyboard interaction. */
+.app-topbar .venue-choice{position:relative;align-self:stretch;align-items:center}
+.app-topbar .venue-choice #venue-select{position:absolute;inset:0;z-index:2;opacity:0;width:100%;height:100%;min-height:44px;margin:0;padding:0;cursor:pointer}
+.app-topbar .venue-choice:has(#venue-select:not([hidden])){padding-right:20px;cursor:pointer}
+.app-topbar .venue-choice:has(#venue-select:not([hidden]))::after{content:'';position:static;flex:none;width:7px;height:7px;margin-left:2px;border-right:2px solid #d9ecd9;border-bottom:2px solid #d9ecd9;transform:translateY(-2px) rotate(45deg);pointer-events:none}
+.app-topbar .venue-choice:has(#venue-select:focus-visible){outline:3px solid #ffd191;outline-offset:2px;border-radius:12px}
