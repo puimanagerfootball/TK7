@@ -110,3 +110,17 @@ body>main,body.account-management>main,.help-page{max-width:none!important;width
  .account-management .account-header .account-home-float span:last-child{display:none}
  .account-management .page-footer{padding:20px 16px;text-align:center}
 }
+
+/* Compact account rows: identity and action share the same horizontal space. */
+.account-management #user-list{gap:10px}
+.account-management #platform-users .user-row{flex-direction:row;align-items:center;justify-content:space-between;min-height:76px;padding:12px;gap:10px;border-radius:12px}
+.account-management #platform-users .user-row>div{flex:1;min-width:0}
+.account-management #platform-users .user-row>.button,.account-management #platform-users .user-row>.badge{align-self:center;flex:none;white-space:nowrap}
+.account-management #platform-users .user-row>.button{min-height:36px;padding:7px 9px;font-size:12px}
+.account-management #platform-users .user-row>.badge{font-size:11px;padding:5px 8px}
+.account-management #platform-users .user-row strong{font-size:14px;line-height:1.35}
+.account-management #platform-users .user-row small{font-size:12px;line-height:1.4}
+.account-management #platform-users>.disclosure-body>.hint{margin:0 0 10px;font-size:13px}
+.account-management #platform-users>.disclosure-body>label{margin-bottom:12px;font-size:13px}
+.account-management #platform-users #user-search{min-height:40px;padding:8px 10px;margin-top:5px}
+@media(max-width:767px){.account-management #platform-users .user-row{min-height:66px;padding:10px;gap:8px}.account-management #platform-users .user-row small{font-size:11px}.account-management #platform-users .user-row>.badge{max-width:132px;white-space:normal;text-align:center;line-height:1.3}}
